@@ -73,15 +73,17 @@ describe("cookie sesi", () => {
   it("memakai Lax di luar sandbox", () => {
     vi.stubEnv("E2B_SANDBOX", "false");
     expect(sessionCookieOptions()).toMatchObject({ httpOnly: true, path: "/", sameSite: "lax" });
+    expect(sessionCookieOptions()).not.toHaveProperty("partitioned");
   });
 
-  it("memakai None dan Secure untuk iframe sandbox", () => {
+  it("memakai None, Secure, dan Partitioned untuk iframe sandbox", () => {
     vi.stubEnv("E2B_SANDBOX", "true");
     expect(sessionCookieOptions()).toMatchObject({
       httpOnly: true,
       path: "/",
       sameSite: "none",
       secure: true,
+      partitioned: true,
     });
   });
 });

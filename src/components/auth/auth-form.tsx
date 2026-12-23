@@ -22,6 +22,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [sessionFallbackUrl, setSessionFallbackUrl] = useState("");
   const isRegister = mode === "register";
   const isForgot = mode === "forgot";
   const isReset = mode === "reset";
@@ -29,6 +30,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
     event.preventDefault();
     setError("");
     setSuccess("");
+    setSessionFallbackUrl("");
     const form = new FormData(event.currentTarget);
     const values = Object.fromEntries(form.entries());
     try {
@@ -51,12 +53,27 @@ export function AuthForm({ mode }: { mode: Mode }) {
         mode === "forgot" ? "forgot-password" : mode === "reset" ? "reset-password" : mode;
       const response = await fetch(`/api/auth/${endpoint}`, {
         method: "POST",
+        credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(mode === "reset" ? { ...values, token: params.get("token") } : values),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "Terjadi kesalahan.");
       if (data.user) {
+        if (mode === "login") {
+          const session = await fetch("/api/auth/me", {
+            cache: "no-store",
+            credentials: "same-origin",
+          });
+          if (!session.ok) throw new Error("Sesi belum dapat diverifikasi. Silakan coba lagi.");
+          const current = await session.json();
+          if (current.user?.id !== data.user.id) {
+            if (window.self !== window.top) setSessionFallbackUrl(window.location.href);
+            throw new Error(
+              "Sesi tidak tersimpan. Izinkan cookie untuk situs ini, lalu coba lagi.",
+            );
+          }
+        }
         setUser(data.user);
         const next = params.get("next");
         router.push(
@@ -211,6 +228,13 @@ export function AuthForm({ mode }: { mode: Mode }) {
               <p className="form-error" role="alert">
                 <Icon name="info" size={17} />
                 {error}
+              </p>
+            )}
+            {sessionFallbackUrl && (
+              <p className="auth-switch">
+                <a href={sessionFallbackUrl} target="_blank" rel="noopener noreferrer">
+                  Buka halaman masuk di tab baru
+                </a>
               </p>
             )}
             {success && (

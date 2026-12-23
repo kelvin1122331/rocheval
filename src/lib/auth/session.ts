@@ -12,6 +12,7 @@ export function sessionCookieOptions() {
     sameSite: sandbox ? ("none" as const) : ("lax" as const),
     secure: sandbox || process.env.NODE_ENV === "production" || env.COOKIE_SECURE === "true",
     path: "/",
+    ...(sandbox ? { partitioned: true } : {}),
   };
 }
 export function hashToken(token: string) {

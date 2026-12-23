@@ -1,8 +1,9 @@
-import { test, expect } from "@playwright/test";
+import { chromium, test, expect, type Route } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
+import { request as httpRequest } from "node:http";
 import { loadEnvFile } from "node:process";
 
 if (existsSync(".env")) loadEnvFile(".env");
@@ -19,6 +20,71 @@ const account = () => {
     password: "password-aman-2026",
   };
 };
+
+async function proxy(
+  route: Route,
+  options: {
+    host?: string;
+    dropCookie?: boolean;
+    onResponse?: (headers: Record<string, string>) => void;
+  } = {},
+) {
+  const incoming = route.request();
+  const url = new URL(incoming.url());
+  const headers = await incoming.allHeaders();
+  delete headers.connection;
+  delete headers["transfer-encoding"];
+  if (options.host) {
+    headers.host = options.host;
+    headers["x-forwarded-host"] = options.host;
+    headers["x-forwarded-proto"] = "https";
+    headers["x-forwarded-for"] = "198.18.0.98";
+  }
+  const body = incoming.postDataBuffer();
+  if (body) headers["content-length"] = String(body.length);
+  const response = await new Promise<{
+    status: number;
+    headers: Record<string, string>;
+    body: Buffer;
+  }>((resolve, reject) => {
+    const upstream = httpRequest(
+      {
+        hostname: "127.0.0.1",
+        port: 3000,
+        path: `${url.pathname}${url.search}`,
+        method: incoming.method(),
+        headers,
+      },
+      (result) => {
+        const chunks: Buffer[] = [];
+        result.on("data", (chunk) => chunks.push(Buffer.from(chunk)));
+        result.on("end", () => {
+          const responseHeaders: Record<string, string> = {};
+          for (const [key, value] of Object.entries(result.headers)) {
+            if (
+              value === undefined ||
+              key === "connection" ||
+              key === "transfer-encoding" ||
+              (options.dropCookie && key === "set-cookie")
+            )
+              continue;
+            responseHeaders[key] = Array.isArray(value) ? value.join("\n") : value;
+          }
+          resolve({
+            status: result.statusCode ?? 500,
+            headers: responseHeaders,
+            body: Buffer.concat(chunks),
+          });
+        });
+      },
+    );
+    upstream.on("error", reject);
+    if (body) upstream.write(body);
+    upstream.end();
+  });
+  options.onResponse?.(response.headers);
+  await route.fulfill(response);
+}
 
 test.describe("integrasi akun PostgreSQL", () => {
   test.skip(
@@ -82,22 +148,52 @@ test.describe("integrasi akun PostgreSQL", () => {
     expect(untrusted.status()).toBe(403);
   });
 
-  test("login admin tetap aktif di iframe preview sandbox", async ({ request, page }) => {
+  test("login admin tetap aktif di iframe preview saat cookie pihak ketiga dibatasi", async ({
+    request,
+  }) => {
     test.skip(process.env.E2B_SANDBOX !== "true", "Khusus preview Arena.");
     const data = account();
-    const register = await request.post("/api/auth/register", { data });
+    const register = await request.post("/api/auth/register", {
+      data,
+      headers: { "x-forwarded-for": "198.18.0.98" },
+    });
     expect(register.status()).toBe(201);
     const user = (await register.json()).user;
     await db?.user.update({ where: { id: user.id }, data: { role: "ADMIN" } });
+    const browser = await chromium.launch({
+      executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+      args: [
+        // Playwright disables this feature by default; restore normal browser cookie policy.
+        "--disable-features=",
+        "--enable-features=ThirdPartyStoragePartitioning,TrackingProtection3pcd",
+        "--test-third-party-cookie-phaseout",
+      ],
+    });
     try {
-      await page.setExtraHTTPHeaders({ "x-forwarded-for": "198.18.0.98" });
-      await page.route("http://127.0.0.1:3001/**", (route) =>
+      const context = await browser.newContext();
+      const page = await context.newPage();
+      const cdp = await context.newCDPSession(page);
+      await cdp.send("Network.setCookieControls", {
+        enableThirdPartyCookieRestriction: true,
+        disableThirdPartyCookieMetadata: false,
+        disableThirdPartyCookieHeuristics: false,
+      });
+      await page.route("https://arena.test/**", (route) =>
         route.fulfill({
           contentType: "text/html",
-          body: '<iframe src="http://localhost:3000/masuk"></iframe>',
+          body: '<body style="margin:0"><iframe style="width:100vw;height:100vh;border:0" src="https://preview.test/masuk"></iframe></body>',
         }),
       );
-      await page.goto("http://127.0.0.1:3001/");
+      let cookie: string | undefined;
+      await page.route("https://preview.test/**", (route) =>
+        proxy(route, {
+          host: "preview.test",
+          onResponse: (headers) => {
+            if (route.request().url().endsWith("/api/auth/login")) cookie = headers["set-cookie"];
+          },
+        }),
+      );
+      await page.goto("https://arena.test/");
       const frame = page.frameLocator("iframe");
       await frame.getByLabel("Email atau username").fill(data.username);
       await frame.getByLabel("Password", { exact: true }).fill(data.password);
@@ -105,18 +201,62 @@ test.describe("integrasi akun PostgreSQL", () => {
       await frame.getByRole("button", { name: "Masuk", exact: true }).click();
       const response = await login;
       expect(response.status()).toBe(200);
-      expect(await response.headerValue("set-cookie")).toMatch(/SameSite=none/i);
-      expect(await response.headerValue("set-cookie")).toMatch(/; Secure/i);
+      expect(cookie).toMatch(/SameSite=none/i);
+      expect(cookie).toMatch(/; Secure/i);
+      expect(cookie).toMatch(/; Partitioned/i);
       await frame.getByRole("heading", { name: "Dashboard.", exact: true }).waitFor();
-      const child = page.frames().find((entry) => entry.url().startsWith("http://localhost:3000"));
+      const child = page.frames().find((entry) => entry.url().startsWith("https://preview.test"));
       expect(child).toBeTruthy();
       const current = await child?.evaluate(async () => {
         const response = await fetch("/api/auth/me");
         return response.json();
       });
       expect(current.user.id).toBe(user.id);
+      const status = await child?.evaluate(async () => {
+        const response = await fetch("/api/admin/status");
+        return response.status;
+      });
+      expect(status).toBe(200);
+      await frame.getByRole("button", { name: "Logout", exact: true }).click();
+      await frame.getByRole("heading", { name: "Masuk ke NOVA STREAM.", exact: true }).waitFor();
+      const afterLogout = await child?.evaluate(async () => {
+        const response = await fetch("/api/auth/me");
+        return response.json();
+      });
+      expect(afterLogout.user).toBeNull();
     } finally {
+      await browser.close();
       await db?.auditLog.deleteMany({ where: { actorId: user.id } });
+      await db?.user.delete({ where: { id: user.id } });
+    }
+  });
+
+  test("login memberi petunjuk jika browser menolak cookie sesi", async ({ request, page }) => {
+    const data = account();
+    const register = await request.post("/api/auth/register", {
+      data,
+      headers: { "x-forwarded-for": "198.18.0.97" },
+    });
+    expect(register.status()).toBe(201);
+    const user = (await register.json()).user;
+    try {
+      await page.route("http://127.0.0.1:3001/**", (route) =>
+        route.fulfill({
+          contentType: "text/html",
+          body: '<body style="margin:0"><iframe style="width:100vw;height:100vh;border:0" src="http://localhost:3000/masuk"></iframe></body>',
+        }),
+      );
+      await page.route("**/api/auth/login", (route) => proxy(route, { dropCookie: true }));
+      await page.goto("http://127.0.0.1:3001/");
+      const frame = page.frameLocator("iframe");
+      await frame.getByLabel("Email atau username").fill(data.username);
+      await frame.getByLabel("Password", { exact: true }).fill(data.password);
+      await frame.getByRole("button", { name: "Masuk", exact: true }).click();
+      await expect(frame.locator(".form-error")).toContainText("Sesi tidak tersimpan");
+      await expect(
+        frame.getByRole("link", { name: "Buka halaman masuk di tab baru" }),
+      ).toHaveAttribute("target", "_blank");
+    } finally {
       await db?.user.delete({ where: { id: user.id } });
     }
   });

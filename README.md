@@ -112,7 +112,7 @@ Salin `.env.example` ke `.env` (diabaikan Git). Jangan commit kredensial.
 - `POST /api/payments`: sesi dan `{ "planSlug": "3-hari" }`. Mode demo mengembalikan `DEMO`; mode gateway membuat transaksi `PENDING` dan memanggil `PAYMENT_CHECKOUT_URL` dengan JSON `{ reference, amount, currency, plan }`, bearer key, dan HMAC.
 - `POST /api/payments/webhook`: raw JSON `{ reference, status, amount, currency, providerReference? }`, header `X-Signature` HMAC-SHA256. Hanya `PAID` terverifikasi mengaktifkan; refund membatalkan akses. Event idempoten.
 - Admin API: `/api/admin/status`, `/users`, `/users/:id`, `/subscriptions`, `/subscriptions/:id`, `/plans`, `/media`, `/media/:id`, `/media/:id/episodes`, `/media/:id/episodes/:episodeId`, `/comments`, `/comments/:id`, `/audit`, `/settings`, `/password`, `/upload`. Semua memeriksa role server-side; password/setup endpoint tetap memerlukan admin.
-- Mutasi memeriksa origin dan `sec-fetch-site`; proxy dapat meneruskan host/protokol berantai dan origin preview Arena dikenali hanya untuk sandbox aktif. Cookie preview memakai `SameSite=None; Secure` agar sesi berfungsi dalam iframe; di luar sandbox tetap `Lax`. Rate limit memori per instance; gunakan Redis/edge limiter pada multi-instance.
+- Mutasi memeriksa origin dan `sec-fetch-site`; proxy dapat meneruskan host/protokol berantai dan origin preview Arena dikenali hanya untuk sandbox aktif. Cookie preview memakai `SameSite=None; Secure; Partitioned` agar sesi berfungsi dalam iframe saat cookie pihak ketiga dibatasi; di luar sandbox tetap `Lax`. Rate limit memori per instance; gunakan Redis/edge limiter pada multi-instance.
 
 ## Struktur
 
