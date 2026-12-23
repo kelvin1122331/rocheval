@@ -26,6 +26,7 @@ async function proxy(
   options: {
     host?: string;
     dropCookie?: boolean;
+    dropAuthorization?: boolean;
     dropPreviewToken?: boolean;
     onResponse?: (headers: Record<string, string>) => void;
   } = {},
@@ -35,6 +36,7 @@ async function proxy(
   const headers = await incoming.allHeaders();
   delete headers.connection;
   delete headers["transfer-encoding"];
+  if (options.dropAuthorization) delete headers.authorization;
   headers["accept-encoding"] = "identity";
   if (options.host) {
     headers.host = options.host;
@@ -271,7 +273,7 @@ test.describe("integrasi akun PostgreSQL", () => {
     }
   });
 
-  test("admin bisa login, ganti password, refresh, dan logout tanpa cookie iframe", async ({
+  test("admin bisa login, ganti password, refresh, dan logout tanpa cookie atau Authorization", async ({
     request,
     page,
   }) => {
@@ -294,8 +296,9 @@ test.describe("integrasi akun PostgreSQL", () => {
           body: '<body style="margin:0"><iframe style="width:100vw;height:100vh;border:0" src="http://localhost:3000/masuk"></iframe></body>',
         }),
       );
-      await page.route("**/api/auth/login", (route) => proxy(route, { dropCookie: true }));
-      await page.route("**/api/admin/password", (route) => proxy(route, { dropCookie: true }));
+      await page.route("**/api/**", (route) =>
+        proxy(route, { dropCookie: true, dropAuthorization: true }),
+      );
       await page.goto("http://127.0.0.1:3001/");
       const frame = page.frameLocator("iframe");
       await frame.getByLabel("Email atau username").fill(data.username);
@@ -328,7 +331,7 @@ test.describe("integrasi akun PostgreSQL", () => {
           (
             await fetch("/api/admin/status", {
               headers: {
-                Authorization: `Bearer ${sessionStorage.getItem("nova_preview_session")}`,
+                "X-Nova-Preview-Session": sessionStorage.getItem("nova_preview_session") ?? "",
               },
             })
           ).status,

@@ -37,9 +37,12 @@ export async function sessionFetch(url: string, options?: RequestInit) {
   if (typeof window !== "undefined") {
     const target = new URL(url, window.location.href);
     sameOriginApi = target.origin === window.location.origin && target.pathname.startsWith("/api/");
-    if (sameOriginApi && !headers.has("Authorization")) {
+    if (sameOriginApi) {
       const token = getPreviewToken();
-      if (token) headers.set("Authorization", `Bearer ${token}`);
+      if (token) {
+        if (!headers.has("Authorization")) headers.set("Authorization", `Bearer ${token}`);
+        if (!headers.has("X-Nova-Preview-Session")) headers.set("X-Nova-Preview-Session", token);
+      }
     }
   }
   const response = await fetch(url, { ...options, headers });

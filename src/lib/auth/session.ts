@@ -35,10 +35,16 @@ export async function createSession(userId: string) {
 
 async function requestSessionHashes() {
   const hashes: string[] = [];
-  const authorization = (await headers()).get("authorization");
-  if (authorization?.startsWith("Bearer ")) {
-    const hash = previewTokenHash(authorization.slice(7));
-    if (hash) hashes.push(hash);
+  const requestHeaders = await headers();
+  const authorization = requestHeaders.get("authorization");
+  const previewTokens = [
+    authorization?.startsWith("Bearer ") ? authorization.slice(7) : null,
+    requestHeaders.get("x-nova-preview-session"),
+  ];
+  for (const token of previewTokens) {
+    if (!token) continue;
+    const hash = previewTokenHash(token);
+    if (hash && !hashes.includes(hash)) hashes.push(hash);
   }
   const cookie = (await cookies()).get(SESSION_COOKIE)?.value;
   if (cookie) {
