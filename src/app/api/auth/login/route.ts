@@ -25,8 +25,11 @@ export async function POST(request: NextRequest) {
     if (user.blockedAt) throw new AppError("Akun Anda diblokir. Hubungi admin untuk bantuan.", 403);
     if (user.role === "ADMIN")
       await audit(user, "ADMIN_LOGIN", "USER", user.id, { method: "password" }, requestIp(request));
-    await createSession(user.id);
-    return NextResponse.json({ user: publicUser(user) });
+    const previewToken = await createSession(user.id);
+    return NextResponse.json(
+      { user: publicUser(user), ...(previewToken ? { previewToken } : {}) },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch (error) {
     return handleError(error);
   }

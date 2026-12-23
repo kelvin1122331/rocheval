@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useApp } from "@/components/providers/app-provider";
 import { Icon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
+import { sessionFetch } from "@/lib/auth/client-session";
 
 export function ProfileContent() {
   const { user, setUser } = useApp();
@@ -39,7 +40,7 @@ export function ProfileContent() {
   async function logout() {
     setLoading(true);
     try {
-      const response = await fetch("/api/auth/logout", { method: "POST" });
+      const response = await sessionFetch("/api/auth/logout", { method: "POST" });
       if (!response.ok) throw new Error();
       setUser(null);
       router.push("/");
@@ -57,7 +58,7 @@ export function ProfileContent() {
     setLoading(true);
     setError("");
     try {
-      const response = await fetch("/api/profile", {
+      const response = await sessionFetch("/api/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ displayName: data.get("displayName") }),

@@ -26,6 +26,7 @@ async function proxy(
   options: {
     host?: string;
     dropCookie?: boolean;
+    dropPreviewToken?: boolean;
     onResponse?: (headers: Record<string, string>) => void;
   } = {},
 ) {
@@ -34,6 +35,7 @@ async function proxy(
   const headers = await incoming.allHeaders();
   delete headers.connection;
   delete headers["transfer-encoding"];
+  headers["accept-encoding"] = "identity";
   if (options.host) {
     headers.host = options.host;
     headers["x-forwarded-host"] = options.host;
@@ -70,11 +72,17 @@ async function proxy(
               continue;
             responseHeaders[key] = Array.isArray(value) ? value.join("\n") : value;
           }
-          resolve({
-            status: result.statusCode ?? 500,
-            headers: responseHeaders,
-            body: Buffer.concat(chunks),
-          });
+          let body = Buffer.concat(chunks);
+          if (
+            options.dropPreviewToken &&
+            responseHeaders["content-type"]?.includes("application/json")
+          ) {
+            const data = JSON.parse(body.toString());
+            delete data.previewToken;
+            body = Buffer.from(JSON.stringify(data));
+            responseHeaders["content-length"] = String(body.length);
+          }
+          resolve({ status: result.statusCode ?? 500, headers: responseHeaders, body });
         });
       },
     );
@@ -246,7 +254,9 @@ test.describe("integrasi akun PostgreSQL", () => {
           body: '<body style="margin:0"><iframe style="width:100vw;height:100vh;border:0" src="http://localhost:3000/masuk"></iframe></body>',
         }),
       );
-      await page.route("**/api/auth/login", (route) => proxy(route, { dropCookie: true }));
+      await page.route("**/api/auth/login", (route) =>
+        proxy(route, { dropCookie: true, dropPreviewToken: true }),
+      );
       await page.goto("http://127.0.0.1:3001/");
       const frame = page.frameLocator("iframe");
       await frame.getByLabel("Email atau username").fill(data.username);
@@ -257,6 +267,82 @@ test.describe("integrasi akun PostgreSQL", () => {
         frame.getByRole("link", { name: "Buka halaman masuk di tab baru" }),
       ).toHaveAttribute("target", "_blank");
     } finally {
+      await db?.user.delete({ where: { id: user.id } });
+    }
+  });
+
+  test("admin bisa login, ganti password, refresh, dan logout tanpa cookie iframe", async ({
+    request,
+    page,
+  }) => {
+    test.skip(process.env.E2B_SANDBOX !== "true", "Khusus preview Arena.");
+    const data = account();
+    const register = await request.post("/api/auth/register", {
+      data,
+      headers: { "x-forwarded-for": "198.18.0.96" },
+    });
+    expect(register.status()).toBe(201);
+    const user = (await register.json()).user;
+    await db?.user.update({
+      where: { id: user.id },
+      data: { role: "ADMIN", mustChangePassword: true },
+    });
+    try {
+      await page.route("http://127.0.0.1:3001/**", (route) =>
+        route.fulfill({
+          contentType: "text/html",
+          body: '<body style="margin:0"><iframe style="width:100vw;height:100vh;border:0" src="http://localhost:3000/masuk"></iframe></body>',
+        }),
+      );
+      await page.route("**/api/auth/login", (route) => proxy(route, { dropCookie: true }));
+      await page.route("**/api/admin/password", (route) => proxy(route, { dropCookie: true }));
+      await page.goto("http://127.0.0.1:3001/");
+      const frame = page.frameLocator("iframe");
+      await frame.getByLabel("Email atau username").fill(data.username);
+      await frame.getByLabel("Password", { exact: true }).fill(data.password);
+      await frame.getByRole("button", { name: "Masuk", exact: true }).click();
+      await expect(
+        frame.getByRole("heading", { name: "Ganti password sebelum melanjutkan" }),
+      ).toBeVisible();
+      const child = page.frames().find((entry) => entry.url().startsWith("http://localhost:3000"));
+      expect(child).toBeTruthy();
+      const oldToken = await child?.evaluate(() => sessionStorage.getItem("nova_preview_session"));
+      expect(oldToken).toBeTruthy();
+      expect(
+        (await page.context().cookies("http://localhost:3000")).some(
+          (cookie) => cookie.name === "nova_session",
+        ),
+      ).toBe(false);
+      await frame.getByLabel("Password saat ini").fill(data.password);
+      await frame.getByLabel("Password baru", { exact: true }).fill("baru-aman-2026");
+      await frame.getByLabel("Konfirmasi password baru").fill("baru-aman-2026");
+      await frame.getByRole("button", { name: "Ganti password", exact: true }).click();
+      await expect(frame.getByRole("heading", { name: "Dashboard.", exact: true })).toBeVisible();
+      const newToken = await child?.evaluate(() => sessionStorage.getItem("nova_preview_session"));
+      expect(newToken).toBeTruthy();
+      expect(newToken).not.toBe(oldToken);
+      await child?.goto("http://localhost:3000/admin");
+      await expect(frame.getByRole("heading", { name: "Dashboard.", exact: true })).toBeVisible();
+      const status = await child?.evaluate(
+        async () =>
+          (
+            await fetch("/api/admin/status", {
+              headers: {
+                Authorization: `Bearer ${sessionStorage.getItem("nova_preview_session")}`,
+              },
+            })
+          ).status,
+      );
+      expect(status).toBe(200);
+      await frame.getByRole("button", { name: "Logout", exact: true }).click();
+      await expect(
+        frame.getByRole("heading", { name: "Masuk ke NOVA STREAM.", exact: true }),
+      ).toBeVisible();
+      expect(
+        await child?.evaluate(() => sessionStorage.getItem("nova_preview_session")),
+      ).toBeNull();
+    } finally {
+      await db?.auditLog.deleteMany({ where: { actorId: user.id } });
       await db?.user.delete({ where: { id: user.id } });
     }
   });

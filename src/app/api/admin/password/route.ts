@@ -38,11 +38,15 @@ export async function POST(request: NextRequest) {
       );
       return updated;
     });
-    await createSession(user.id);
-    return NextResponse.json({
-      user: publicUser(user),
-      message: "Password berhasil diubah. Sesi lain telah dicabut.",
-    });
+    const previewToken = await createSession(user.id);
+    return NextResponse.json(
+      {
+        user: publicUser(user),
+        message: "Password berhasil diubah. Sesi lain telah dicabut.",
+        ...(previewToken ? { previewToken } : {}),
+      },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch (error) {
     return handleError(error);
   }

@@ -30,8 +30,11 @@ export async function POST(request: NextRequest) {
         role: "USER",
       },
     });
-    await createSession(user.id);
-    return NextResponse.json({ user: publicUser(user) }, { status: 201 });
+    const previewToken = await createSession(user.id);
+    return NextResponse.json(
+      { user: publicUser(user), ...(previewToken ? { previewToken } : {}) },
+      { status: 201, headers: { "Cache-Control": "no-store" } },
+    );
   } catch (error) {
     return handleError(error);
   }

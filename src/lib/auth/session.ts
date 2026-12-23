@@ -1,7 +1,8 @@
 import { createHash, createHmac, randomBytes } from "node:crypto";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { getPrisma } from "@/lib/db";
 import { env } from "@/config/env";
+import { createPreviewToken, previewTokenHash } from "./preview-token";
 
 export const SESSION_COOKIE = "nova_session";
 export const SESSION_DURATION = 60 * 60 * 24 * 7;
@@ -25,38 +26,56 @@ export function hashToken(token: string) {
 
 export async function createSession(userId: string) {
   const token = randomBytes(32).toString("hex");
+  const tokenHash = hashToken(token);
   const expires = new Date(Date.now() + SESSION_DURATION * 1000);
-  await getPrisma().session.create({
-    data: { userId, tokenHash: hashToken(token), expiresAt: expires },
-  });
+  await getPrisma().session.create({ data: { userId, tokenHash, expiresAt: expires } });
   (await cookies()).set(SESSION_COOKIE, token, { ...sessionCookieOptions(), expires });
+  return createPreviewToken(tokenHash);
+}
+
+async function requestSessionHashes() {
+  const hashes: string[] = [];
+  const authorization = (await headers()).get("authorization");
+  if (authorization?.startsWith("Bearer ")) {
+    const hash = previewTokenHash(authorization.slice(7));
+    if (hash) hashes.push(hash);
+  }
+  const cookie = (await cookies()).get(SESSION_COOKIE)?.value;
+  if (cookie) {
+    const hash = hashToken(cookie);
+    if (!hashes.includes(hash)) hashes.push(hash);
+  }
+  return hashes;
 }
 
 export async function getCurrentUser() {
-  const token = (await cookies()).get(SESSION_COOKIE)?.value;
-  if (!token || !env.DATABASE_URL) return null;
-  const session = await getPrisma().session.findUnique({
-    where: { tokenHash: hashToken(token), expiresAt: { gt: new Date() } },
-    include: { user: true },
-  });
-  if (!session || session.user.blockedAt) return null;
-  return session.user;
+  if (!env.DATABASE_URL) return null;
+  for (const tokenHash of await requestSessionHashes()) {
+    const session = await getPrisma().session.findUnique({
+      where: { tokenHash, expiresAt: { gt: new Date() } },
+      include: { user: true },
+    });
+    if (session) return session.user.blockedAt ? null : session.user;
+  }
+  return null;
 }
 
 export async function blockedSession() {
-  const token = (await cookies()).get(SESSION_COOKIE)?.value;
-  if (!token || !env.DATABASE_URL) return false;
-  const session = await getPrisma().session.findUnique({
-    where: { tokenHash: hashToken(token) },
-    select: { user: { select: { blockedAt: true } } },
-  });
-  return Boolean(session?.user.blockedAt);
+  if (!env.DATABASE_URL) return false;
+  for (const tokenHash of await requestSessionHashes()) {
+    const session = await getPrisma().session.findUnique({
+      where: { tokenHash },
+      select: { user: { select: { blockedAt: true } } },
+    });
+    if (session) return Boolean(session.user.blockedAt);
+  }
+  return false;
 }
 
 export async function revokeSession() {
-  const token = (await cookies()).get(SESSION_COOKIE)?.value;
-  if (token && env.DATABASE_URL)
-    await getPrisma().session.deleteMany({ where: { tokenHash: hashToken(token) } });
+  const hashes = await requestSessionHashes();
+  if (hashes.length && env.DATABASE_URL)
+    await getPrisma().session.deleteMany({ where: { tokenHash: { in: hashes } } });
   (await cookies()).set(SESSION_COOKIE, "", { ...sessionCookieOptions(), maxAge: 0 });
 }
 

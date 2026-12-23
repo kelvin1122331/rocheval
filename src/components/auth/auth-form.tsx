@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Icon } from "@/components/ui/icon";
 import { useApp } from "@/components/providers/app-provider";
 import { siteConfig } from "@/config/site";
+import { sessionFetch, setPreviewToken } from "@/lib/auth/client-session";
 import {
   registerSchema,
   loginSchema,
@@ -51,7 +52,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
     try {
       const endpoint =
         mode === "forgot" ? "forgot-password" : mode === "reset" ? "reset-password" : mode;
-      const response = await fetch(`/api/auth/${endpoint}`, {
+      const response = await sessionFetch(`/api/auth/${endpoint}`, {
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
@@ -60,8 +61,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "Terjadi kesalahan.");
       if (data.user) {
+        if (typeof data.previewToken === "string") setPreviewToken(data.previewToken);
         if (mode === "login") {
-          const session = await fetch("/api/auth/me", {
+          const session = await sessionFetch("/api/auth/me", {
             cache: "no-store",
             credentials: "same-origin",
           });

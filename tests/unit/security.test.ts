@@ -2,6 +2,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { assertSameOrigin } from "@/lib/auth/security";
 import { sessionCookieOptions } from "@/lib/auth/session";
+import {
+  createPreviewToken,
+  PREVIEW_SESSION_DURATION,
+  previewTokenHash,
+} from "@/lib/auth/preview-token";
 
 function request(headers: Record<string, string> = {}) {
   return new NextRequest("http://localhost:3000/api/auth/login", { method: "POST", headers });
@@ -9,7 +14,10 @@ function request(headers: Record<string, string> = {}) {
 
 const preview = "https://3000-test-sandbox.e2b.app";
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
 
 describe("origin permintaan", () => {
   it("menerima origin lokal dan permintaan server tanpa origin", () => {
@@ -66,6 +74,40 @@ describe("origin permintaan", () => {
         }),
       ),
     ).toThrow("Permintaan ditolak.");
+  });
+});
+
+describe("token sesi preview", () => {
+  const hash = "a".repeat(64);
+
+  it("hanya diterbitkan di sandbox dengan secret", () => {
+    vi.stubEnv("E2B_SANDBOX", "false");
+    vi.stubEnv("SESSION_SECRET", "test-secret-for-preview-token");
+    expect(createPreviewToken(hash)).toBeUndefined();
+    vi.stubEnv("E2B_SANDBOX", "true");
+    vi.stubEnv("SESSION_SECRET", "");
+    expect(createPreviewToken(hash)).toBeUndefined();
+  });
+
+  it("memverifikasi tanda tangan dan menolak token yang diubah", () => {
+    vi.stubEnv("E2B_SANDBOX", "true");
+    vi.stubEnv("SESSION_SECRET", "test-secret-for-preview-token");
+    const token = createPreviewToken(hash)!;
+    expect(previewTokenHash(token)).toBe(hash);
+    expect(previewTokenHash(`${token}tampered`)).toBeNull();
+    expect(previewTokenHash("invalid")).toBeNull();
+  });
+
+  it("menolak token kedaluwarsa dan token dari luar sandbox", () => {
+    vi.stubEnv("E2B_SANDBOX", "true");
+    vi.stubEnv("SESSION_SECRET", "test-secret-for-preview-token");
+    const clock = vi.spyOn(Date, "now").mockReturnValue(1000);
+    const token = createPreviewToken(hash)!;
+    clock.mockReturnValue(1000 + PREVIEW_SESSION_DURATION + 1);
+    expect(previewTokenHash(token)).toBeNull();
+    clock.mockReturnValue(1000);
+    vi.stubEnv("E2B_SANDBOX", "false");
+    expect(previewTokenHash(token)).toBeNull();
   });
 });
 
