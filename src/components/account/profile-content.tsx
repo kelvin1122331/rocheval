@@ -7,6 +7,7 @@ import { useApp } from "@/components/providers/app-provider";
 import { Icon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
 import { sessionFetch } from "@/lib/auth/client-session";
+import { ContentShortcuts } from "@/components/admin/content-shortcuts";
 
 export function ProfileContent() {
   const { user, setUser } = useApp();
@@ -126,6 +127,34 @@ export function ProfileContent() {
           Keluar dari akun
         </button>
       </div>
+      {user.role === "ADMIN" && (
+        <section className="profile-card profile-admin-card">
+          <div className="profile-admin-heading">
+            <div>
+              <h2>Pengaturan admin</h2>
+              <p>Khusus akun admin: kelola dan tambahkan konten dari satu tempat.</p>
+            </div>
+            <Icon name="shield" size={25} />
+          </div>
+          {user.mustChangePassword ? (
+            <>
+              <p className="muted">
+                Ganti password admin terlebih dahulu untuk membuka manajemen konten.
+              </p>
+              <Link href="/admin?force=1" className="button button-primary">
+                Ganti password admin <Icon name="arrowRight" size={17} />
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link href="/admin?tab=settings" className="text-button">
+                Buka pengaturan admin <Icon name="arrowRight" size={16} />
+              </Link>
+              <ContentShortcuts />
+            </>
+          )}
+        </section>
+      )}
     </div>
   );
 }

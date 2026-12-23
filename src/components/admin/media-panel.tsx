@@ -1,6 +1,7 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { useRouter, useSearchParams } from "next/navigation";
 import { api, json } from "@/lib/api-client";
 import { Modal } from "@/components/ui/modal";
 import { Icon } from "@/components/ui/icon";
@@ -103,6 +104,10 @@ export function MediaPanel({
   type: "DRAMA" | "MOVIE" | "MUSIC";
   notify: (message: string, error?: boolean) => void;
 }) {
+  const router = useRouter();
+  const params = useSearchParams();
+  const action = params.get("action");
+  const handledAction = useRef(false);
   const [items, setItems] = useState<Media[]>([]);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
@@ -131,13 +136,24 @@ export function MediaPanel({
     const timer = setTimeout(() => void load(), 200);
     return () => clearTimeout(timer);
   }, [load]);
-  function create() {
+  const create = useCallback(() => {
     setEditing(null);
     setForm(blank());
     setEpisodes([]);
     setEpisodeOpen(false);
     setOpen(true);
-  }
+  }, []);
+  useEffect(() => {
+    if (action !== "add") {
+      handledAction.current = false;
+      return;
+    }
+    if (handledAction.current) return;
+    handledAction.current = true;
+    create();
+    const tab = type === "DRAMA" ? "drama" : type === "MOVIE" ? "film" : "music";
+    router.replace(`/admin?tab=${tab}`, { scroll: false });
+  }, [action, create, router, type]);
   async function edit(item: Media) {
     try {
       const data = await api<{ media: Media }>(`/api/admin/media/${item.id}`);

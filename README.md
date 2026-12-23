@@ -69,7 +69,7 @@ npm run media:demo           # regenerasi media orisinal; membutuhkan ffmpeg
 - **Musik:** `/admin?tab=music` → Tambah musik; isi cover, judul, artis, album, genre, durasi detik, sumber audio/unggah, akses, dan publikasi.
 - **Komentar:** `/admin?tab=comments`; cari isi/penulis/judul, sembunyikan, tampilkan kembali, atau hapus (soft delete).
 - **Audit:** `/admin?tab=audit`; cari admin/aksi/ID. Login/logout admin, password, grant/custom/extend/revoke, blokir/unblokir, konten/episode, upload, moderasi, harga, dan pengaturan tercatat dengan waktu dan username.
-- **Pengaturan:** `/admin?tab=settings`; ubah nama tampilan admin, password, tagline, email dukungan, dan pengumuman publik. Kredensial server tidak ditampilkan.
+- **Pengaturan:** `/admin?tab=settings`; ubah nama tampilan admin, password, tagline, email dukungan, dan pengumuman publik. Kartu Manajemen konten menyediakan pintasan Kelola dan Tambah untuk Drama China, film, dan musik; pintasan yang sama tersedia di `/profil` khusus akun admin. Kredensial server tidak ditampilkan.
 - **Harga paket:** `/admin?tab=subscriptions` → Harga paket → ubah angka IDR → Simpan harga paket. Harga langsung tampil di `/langganan` dan `/api/plans`; transaksi lama tidak berubah. Alternatif kode: ubah `src/config/plans.ts` untuk seed database baru; database yang sudah ada tidak ditimpa otomatis.
 
 ### Upload dan hak

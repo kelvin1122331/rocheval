@@ -356,13 +356,75 @@ test.describe("admin stage 3", () => {
       await admin.dispose();
     }
   });
+  test("pengaturan akun admin menyediakan pintasan kelola dan tambah konten", async ({ page }) => {
+    const actor = await account(page.request, "ADMIN");
+    const ids = [actor.id];
+    try {
+      await page.goto("/profil");
+      await expect(
+        page.getByRole("heading", { name: "Pengaturan admin", exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("link", { name: "Tambah drama China", exact: true }),
+      ).toBeVisible();
+      await expect(page.getByRole("link", { name: "Tambah film", exact: true })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Tambah musik", exact: true })).toBeVisible();
+      await page.getByRole("link", { name: "Tambah drama China", exact: true }).click();
+      await expect(page.getByRole("dialog", { name: "Tambah konten" })).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: "Tambah drama China", exact: true }),
+      ).toBeVisible();
+      await expect(page).toHaveURL(/\/admin\?tab=drama$/);
+      await page.getByRole("button", { name: "Tutup", exact: true }).click();
+
+      await page.goto("/admin?tab=settings");
+      await expect(
+        page.getByRole("heading", { name: "Manajemen konten", exact: true }),
+      ).toBeVisible();
+      await page.getByRole("link", { name: "Tambah film", exact: true }).click();
+      await expect(page.getByRole("heading", { name: "Tambah film", exact: true })).toBeVisible();
+      await expect(page.getByLabel("Durasi (detik)")).toBeVisible();
+      await page.getByRole("button", { name: "Tutup", exact: true }).click();
+
+      await page.goto("/admin?tab=settings");
+      await page.getByRole("link", { name: "Tambah musik", exact: true }).click();
+      await expect(page.getByRole("heading", { name: "Tambah musik", exact: true })).toBeVisible();
+      await expect(page.getByLabel("Artis", { exact: true })).toBeVisible();
+      await page.getByRole("button", { name: "Tutup", exact: true }).click();
+
+      await page.goto("/admin?tab=settings");
+      await page.getByRole("link", { name: "Kelola drama China", exact: true }).click();
+      await expect(
+        page.getByRole("heading", { name: "Manajemen Drama China.", exact: true }),
+      ).toBeVisible();
+
+      const normal = await account(page.request, "USER");
+      ids.push(normal.id);
+      await page.goto("/profil");
+      await expect(page.getByRole("heading", { name: "Profil akun.", exact: true })).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: "Pengaturan admin", exact: true }),
+      ).toHaveCount(0);
+    } finally {
+      await cleanup(ids);
+    }
+  });
+
   test("UI admin responsif, navigasi, password wajib dan pengaturan", async ({ page }) => {
     const actor = await account(page.request, "ADMIN", true);
     try {
-      await page.goto("/admin");
+      await page.goto("/profil");
+      await expect(
+        page.getByRole("link", { name: "Ganti password admin", exact: true }),
+      ).toBeVisible();
+      await expect(page.getByRole("link", { name: "Tambah film", exact: true })).toHaveCount(0);
+      await page.getByRole("link", { name: "Ganti password admin", exact: true }).click();
       await expect(
         page.getByRole("heading", { name: "Ganti password sebelum melanjutkan" }),
       ).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: "Manajemen konten", exact: true }),
+      ).toHaveCount(0);
       await page.getByLabel("Password saat ini").fill(actor.password);
       await page.getByLabel("Password baru", { exact: true }).fill("baru-aman-2026");
       await page.getByLabel("Konfirmasi password baru").fill("baru-aman-2026");
@@ -381,6 +443,9 @@ test.describe("admin stage 3", () => {
         await page.getByRole("button", { name, exact: true }).click();
         await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
       }
+      await expect(
+        page.getByRole("heading", { name: "Manajemen konten", exact: true }),
+      ).toBeVisible();
       await page.setViewportSize({ width: 390, height: 844 });
       await page.getByRole("button", { name: "Buka navigasi admin" }).click();
       await expect(page.getByRole("button", { name: "Dashboard", exact: true })).toBeVisible();

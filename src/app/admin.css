@@ -482,6 +482,86 @@
 .admin-settings .admin-card:first-child {
   grid-row: span 2;
 }
+.admin-content-card {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+.admin-content-shortcuts {
+  display: grid;
+  gap: 10px;
+}
+.admin-content-shortcut {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--background);
+}
+.admin-content-shortcut-icon {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.admin-content-shortcut-copy {
+  flex: 1;
+  min-width: 0;
+}
+.admin-content-shortcut-copy strong,
+.admin-content-shortcut-copy small {
+  display: block;
+}
+.admin-content-shortcut-copy small {
+  color: var(--muted);
+  margin-top: 3px;
+  font-size: 11px;
+}
+.admin-content-shortcut-actions {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.admin-content-shortcut-actions .button {
+  padding: 7px 9px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.profile-admin-card {
+  margin-top: 18px;
+}
+.profile-admin-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 13px;
+}
+.profile-admin-heading h2 {
+  font-size: 18px;
+}
+.profile-admin-heading p {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.profile-admin-heading > svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.profile-admin-card .text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.profile-admin-card .admin-content-shortcuts {
+  margin-top: 15px;
+}
 .admin-alert {
   margin-bottom: 17px !important;
 }
@@ -673,6 +753,12 @@
   }
   .admin-settings .admin-card:first-child {
     grid-row: auto;
+  }
+  .admin-content-shortcut {
+    flex-wrap: wrap;
+  }
+  .admin-content-shortcut-actions {
+    width: 100%;
   }
   .admin-modal {
     padding: 23px 16px;

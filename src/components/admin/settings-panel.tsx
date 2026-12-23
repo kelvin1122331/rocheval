@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { api, json } from "@/lib/api-client";
 import { useApp } from "@/components/providers/app-provider";
 import { Icon } from "@/components/ui/icon";
+import { ContentShortcuts } from "./content-shortcuts";
 
 type Account = {
   id: string;
@@ -234,6 +235,18 @@ export function SettingsPanel({
                 Simpan pengaturan
               </button>
             </form>
+          </section>
+          <section className="admin-card admin-content-card">
+            <div className="admin-card-heading">
+              <div>
+                <h2>Manajemen konten</h2>
+                <p>
+                  Atur atau tambahkan Drama China, film, dan musik langsung dari pengaturan admin.
+                </p>
+              </div>
+              <Icon name="clapperboard" size={25} />
+            </div>
+            <ContentShortcuts />
           </section>
         </>
       )}
