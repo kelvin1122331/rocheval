@@ -11,6 +11,16 @@ export function formatDuration(seconds?: number | null) {
 }
 export function toMediaItem(media: Media): MediaItem {
   const original = catalog.find((item) => item.id === media.id || item.slug === media.slug);
+  const demoArtist =
+    original &&
+    ["dusk", "focus", "golden"].includes(original.id) &&
+    ["NOVA Collective", "NOVA Sounds"].includes(media.artist ?? "")
+      ? original.artist
+      : media.artist;
+  const demoDescription =
+    original?.id === "dusk" && media.description.includes("NOVA Collective")
+      ? media.description.replaceAll("NOVA Collective", original.artist ?? "")
+      : media.description;
   return {
     id: media.id,
     slug: media.slug,
@@ -20,7 +30,7 @@ export function toMediaItem(media: Media): MediaItem {
     rating: media.rating ?? 0,
     genres: media.genres,
     cast: media.cast,
-    description: media.description,
+    description: demoDescription,
     poster: media.posterUrl ?? "/images/hero-time.jpg",
     backdrop: media.backdropUrl ?? undefined,
     episodes: media.episodeTotal ?? undefined,
@@ -32,8 +42,8 @@ export function toMediaItem(media: Media): MediaItem {
     premium: media.premium,
     badge: original?.badge,
     accent: original?.accent,
-    subtitle: media.artist ?? original?.subtitle,
-    artist: media.artist ?? undefined,
+    subtitle: demoArtist ?? original?.subtitle,
+    artist: demoArtist ?? undefined,
     album: media.album ?? undefined,
     releaseDate: media.releaseDate?.toISOString(),
     popularity: media.popularity,

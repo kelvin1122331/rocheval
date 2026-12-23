@@ -2,6 +2,8 @@ import { test, expect } from "@playwright/test";
 
 test("beranda, navigasi, dan detail katalog", async ({ page }) => {
   await page.goto("/");
+  await expect(page).toHaveTitle(/KoiStream/);
+  await expect(page.locator(".sidebar .logo")).toHaveText("KoiStream");
   await expect(page.getByRole("heading", { name: /Di Balik/ })).toBeVisible();
   await page.getByRole("button", { name: "Lihat detail", exact: true }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
@@ -11,6 +13,18 @@ test("beranda, navigasi, dan detail katalog", async ({ page }) => {
   await page.getByRole("link", { name: "Drama China", exact: true }).first().click();
   await expect(page).toHaveURL(/drama-china/);
   await expect(page.getByRole("heading", { name: "Drama China", exact: true })).toBeVisible();
+});
+
+test("branding KoiStream konsisten pada katalog dan halaman masuk", async ({ page }) => {
+  await page.goto("/musik");
+  await expect(page.getByRole("heading", { name: "Musik", exact: true })).toBeVisible();
+  await expect(page.getByText("NOVA Collective", { exact: false })).toHaveCount(0);
+  await expect(page.getByText("NOVA Sounds", { exact: false })).toHaveCount(0);
+  await expect(page.getByText("KoiStream", { exact: true }).first()).toBeVisible();
+  await page.goto("/masuk");
+  await expect(
+    page.getByRole("heading", { name: "Masuk ke KoiStream.", exact: true }),
+  ).toBeVisible();
 });
 
 test("favorit tamu memerlukan akun", async ({ page }) => {

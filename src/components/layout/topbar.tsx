@@ -72,7 +72,8 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
         </button>
         <div className="desktop-breadcrumb">
           <span>
-            Temukan ceritamu<span className="breadcrumb-dot">.</span>
+            {pageNames[pathname] ?? siteConfig.name}
+            <span className="breadcrumb-dot">.</span>
           </span>
         </div>
         <div className="mobile-logo">

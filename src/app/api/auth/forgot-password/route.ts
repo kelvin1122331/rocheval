@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
         },
       });
       if (!(await sendResetEmail(user.email, token)))
-        console.warn("[NOVA STREAM] SMTP belum dikonfigurasi; email reset tidak dikirim.");
+        console.warn("[KoiStream] SMTP belum dikonfigurasi; email reset tidak dikirim.");
     }
     return NextResponse.json({
       message: "Jika email terdaftar, tautan reset akan dikirim. Periksa kotak masuk dan spam.",

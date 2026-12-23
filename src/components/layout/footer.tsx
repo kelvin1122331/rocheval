@@ -8,7 +8,7 @@ export function Footer() {
       <div>
         <Logo compact />
         <span>
-          © {new Date().getFullYear()} {siteConfig.name}. Semua cerita punya tempat.
+          © {new Date().getFullYear()} {siteConfig.name}. Semua hak dilindungi.
         </span>
       </div>
       <div>

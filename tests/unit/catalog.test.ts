@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { catalog, getMedia } from "@/data/catalog";
 import { localStorage } from "@/lib/media/storage";
 import { formatPrice } from "@/config/plans";
+import { siteConfig } from "@/config/site";
+import { toMediaItem } from "@/lib/catalog";
+import type { Media } from "@prisma/client";
 
 describe("katalog contoh", () => {
   it("memiliki ID dan slug unik", () => {
@@ -13,6 +16,39 @@ describe("katalog contoh", () => {
   });
   it("menemukan judul melalui slug", () => {
     expect(getMedia("di-balik-gerbang-waktu")?.id).toBe("time");
+  });
+  it("memakai KoiStream untuk identitas demo tanpa menimpa artis yang diedit admin", () => {
+    const source: Media = {
+      id: "dusk",
+      slug: "after-the-dusk",
+      title: "After the Dusk",
+      type: "MUSIC",
+      status: "PUBLISHED",
+      year: 2025,
+      rating: null,
+      ageRating: null,
+      genres: [],
+      cast: [],
+      rightsConfirmed: true,
+      posterUrl: null,
+      backdropUrl: null,
+      duration: null,
+      premium: false,
+      description: "Komposisi dari NOVA Collective.",
+      artist: "NOVA Collective",
+      album: null,
+      episodeTotal: null,
+      releaseDate: null,
+      popularity: 0,
+      trending: 0,
+      featured: false,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    expect(siteConfig.name).toBe("KoiStream");
+    expect(toMediaItem(source).artist).toBe("KoiStream");
+    expect(toMediaItem(source).description).toBe("Komposisi dari KoiStream.");
+    expect(toMediaItem({ ...source, artist: "Artis baru" }).artist).toBe("Artis baru");
   });
 });
 

@@ -31,7 +31,7 @@ export function Hero() {
       <div className="hero-gradient" />
       <div className="hero-content">
         <div className="hero-eyebrow">
-          <Icon name="sparkles" size={15} />
+          <Icon name="clapperboard" size={15} />
           <span>
             {item.id === "time"
               ? "PILIHAN EDITOR"
@@ -94,9 +94,8 @@ export function Hero() {
           </button>
         </div>
       </div>
-      <div className="hero-original">
-        <span>{siteConfig.shortName.slice(0, 1)}</span> {siteConfig.shortName}{" "}
-        {item.type === "MUSIC" ? "SOUNDS" : "ORIGINAL"}
+      <div className="hero-original" aria-label={siteConfig.name}>
+        <span aria-hidden="true" /> {siteConfig.name}
       </div>
       <div className="hero-pagination">
         <span className="slide-number">

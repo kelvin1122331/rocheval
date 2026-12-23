@@ -8,6 +8,7 @@ import { Section } from "@/components/media/section";
 import { ContinueCard } from "@/components/media/continue-card";
 import { MediaCard } from "@/components/media/media-card";
 import { Icon } from "@/components/ui/icon";
+import Link from "next/link";
 import { siteConfig } from "@/config/site";
 import { useApp } from "@/components/providers/app-provider";
 
@@ -33,60 +34,39 @@ export function HomeContent() {
           {catalogError}
         </p>
       )}
-      {category === "ALL" && (
-        <Section
-          title={recent.length ? "Lanjutkan menikmati" : "Mulai cerita pertamamu"}
-          href={recent.length ? "/riwayat" : "/jelajahi"}
-          className="continue-section"
-        >
+      {category === "ALL" && recent.length > 0 && (
+        <Section title="Lanjutkan menikmati" href="/riwayat" className="continue-section">
           <div className="continue-grid">
-            {recent.length
-              ? recent.map((entry) => (
-                  <ContinueCard
-                    key={entry.id}
-                    id={entry.mediaId}
-                    episode={
-                      entry.episode
-                        ? `Musim ${entry.episode.season} · Episode ${entry.episode.number}`
-                        : entry.media.type === "MUSIC"
-                          ? "Musik"
-                          : "Film"
-                    }
-                    remaining={
-                      entry.position
-                        ? `Posisi ${Math.floor(entry.position / 60)}:${String(entry.position % 60).padStart(2, "0")}`
-                        : "Mulai dari awal"
-                    }
-                    progress={Math.min(
-                      100,
-                      (entry.position / (entry.media.type === "MUSIC" ? 18 : 12)) * 100,
-                    )}
-                    href={`/judul/${entry.media.slug}?play=1${entry.episodeId ? `&episode=${entry.episodeId}` : ""}`}
-                  />
-                ))
-              : suggestions.map((item) => (
-                  <ContinueCard
-                    key={item.id}
-                    id={item.id}
-                    episode={
-                      item.type === "MUSIC"
-                        ? "Musik"
-                        : item.type === "MOVIE"
-                          ? "Film"
-                          : "Drama China"
-                    }
-                    remaining={item.premium ? "Premium" : "Tersedia gratis"}
-                    progress={0}
-                    href={`/judul/${item.slug}`}
-                  />
-                ))}
+            {recent.map((entry) => (
+              <ContinueCard
+                key={entry.id}
+                id={entry.mediaId}
+                episode={
+                  entry.episode
+                    ? `Musim ${entry.episode.season} · Episode ${entry.episode.number}`
+                    : entry.media.type === "MUSIC"
+                      ? "Musik"
+                      : "Film"
+                }
+                remaining={
+                  entry.position
+                    ? `Posisi ${Math.floor(entry.position / 60)}:${String(entry.position % 60).padStart(2, "0")}`
+                    : "Mulai dari awal"
+                }
+                progress={Math.min(
+                  100,
+                  (entry.position / (entry.media.type === "MUSIC" ? 18 : 12)) * 100,
+                )}
+                href={`/judul/${entry.media.slug}?play=1${entry.episodeId ? `&episode=${entry.episodeId}` : ""}`}
+              />
+            ))}
           </div>
         </Section>
       )}
       {(category === "ALL" || category === "DRAMA") && (
         <Section
           title="Drama China pilihan"
-          subtitle="Cerita yang tinggal di hati, setelah layar padam."
+          subtitle="Romansa, intrik istana, dan kisah modern."
           href="/drama-china"
         >
           <div className="poster-grid">
@@ -96,10 +76,28 @@ export function HomeContent() {
           </div>
         </Section>
       )}
+      {category === "ALL" && !recent.length && suggestions.length > 0 && (
+        <Section title="Mulai cerita pertamamu" href="/jelajahi" className="continue-section">
+          <div className="continue-grid">
+            {suggestions.map((item) => (
+              <ContinueCard
+                key={item.id}
+                id={item.id}
+                episode={
+                  item.type === "MUSIC" ? "Musik" : item.type === "MOVIE" ? "Film" : "Drama China"
+                }
+                remaining={item.premium ? "Premium" : "Tersedia gratis"}
+                progress={0}
+                href={`/judul/${item.slug}`}
+              />
+            ))}
+          </div>
+        </Section>
+      )}
       {(category === "ALL" || category === "MOVIE") && (
         <Section
           title="Film untuk malam ini"
-          subtitle="Dari dunia lain, untuk sudut nyamanmu."
+          subtitle="Thriller, petualangan, dan cerita yang layak ditonton."
           href="/film"
         >
           <div className="movie-grid">
@@ -112,7 +110,7 @@ export function HomeContent() {
       {(category === "ALL" || category === "MUSIC") && (
         <Section
           title="Musik untuk setiap suasana"
-          subtitle="Temukan soundtrack untuk harimu."
+          subtitle="Ambient, jazz, dan lagu untuk menemani harimu."
           href="/musik"
         >
           <div className="album-grid">
@@ -161,15 +159,15 @@ export function HomeContent() {
       )}
       <div className="home-banner">
         <div className="banner-icon">
-          <Icon name="headphones" size={29} />
+          <Icon name="headphones" size={27} />
         </div>
         <div>
-          <h3>Satu tempat. Tak terbatas cerita.</h3>
-          <p>Drama, film, dan musik — semuanya ada di {siteConfig.name}.</p>
+          <h3>Temukan yang ingin kamu tonton berikutnya.</h3>
+          <p>Drama, film, dan musik pilihan di {siteConfig.name}.</p>
         </div>
-        <span className="banner-tag">
-          DIBUAT UNTUK KAMU <Icon name="sparkles" size={15} />
-        </span>
+        <Link href="/jelajahi" className="banner-tag">
+          Jelajahi katalog <Icon name="arrowRight" size={17} />
+        </Link>
       </div>
     </>
   );

@@ -1,21 +1,21 @@
-const appName = "NOVA STREAM";
+const appName = "KoiStream";
 
 export const siteConfig = {
   name: appName,
-  shortName: appName.split(" ")[0],
-  nameSuffix: appName.split(" ").slice(1).join(" "),
+  shortName: appName,
+  nameSuffix: "",
   tagline: "Cerita yang menghubungkan kita.",
   description:
     "Satu tempat untuk drama China, film, dan musik pilihan. Temukan cerita yang berarti, kapan saja.",
   language: "id-ID",
   locale: "id",
   theme: {
-    accent: "#f58a48",
-    accentHover: "#ff9b5e",
-    accentSoft: "rgba(245,138,72,.11)",
-    background: "#0b0d12",
-    surface: "#11141b",
-    muted: "#8b909e",
+    accent: "#f47768",
+    accentHover: "#ff8c7e",
+    accentSoft: "rgba(244,119,104,.11)",
+    background: "#0b0e13",
+    surface: "#12171f",
+    muted: "#929daa",
   },
   currency: "IDR",
   demoMode: true,

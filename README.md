@@ -1,6 +1,6 @@
-# NOVA STREAM
+# KoiStream
 
-Platform streaming **Drama China, Film, dan Musik** berbahasa Indonesia. Dark charcoal, aksen amber, responsif untuk HP, tablet, laptop, dan desktop. Tahap 1–3 diteruskan dalam repositori yang sama; desain publik, katalog, database, dan fitur pengguna dipertahankan.
+Platform streaming **Drama China, Film, dan Musik** berbahasa Indonesia. Antarmuka sinematik gelap dengan aksen koral, responsif untuk HP, tablet, laptop, dan desktop. Tahap 1–3 diteruskan dalam repositori yang sama; katalog, database, dan fitur pengguna dipertahankan.
 
 ## Status implementasi
 
@@ -57,8 +57,8 @@ npm run media:demo           # regenerasi media orisinal; membutuhkan ffmpeg
 1. Jalankan `npm run db:seed`. Akun admin otomatis dibuat hanya jika belum ada; role database `ADMIN`.
 2. Username setup/demo: **`admin00`**. Password setup/demo **sama persis dengan username** (7 karakter), hanya untuk pengembangan; tidak disimpan plaintext di Git atau frontend.
 3. Buka `/masuk`, masuk dengan username tersebut, lalu `/admin`. Password baru minimal 12 karakter dan maksimal 72 byte wajib dibuat saat login pertama. Semua sesi lain dicabut setelah perubahan.
-4. Produksi: set `ADMIN_PASSWORD` melalui environment/secret manager (minimal 12 karakter) sebelum seed admin pertama. `ADMIN_USERNAME` dan `ADMIN_EMAIL` opsional; default email `admin00@nova.local`. Seed tidak mengubah password admin yang sudah ada.
-5. Pendaftaran publik selalu `USER`; username cadangan `admin*`, `root`, `superuser`, `moderator`, `support`, dan `nova` ditolak. Jangan bagikan kredensial setup di publik.
+4. Produksi: set `ADMIN_PASSWORD` melalui environment/secret manager (minimal 12 karakter) sebelum seed admin pertama. `ADMIN_USERNAME` dan `ADMIN_EMAIL` opsional; default email `admin00@nova.local` (tetap untuk kompatibilitas akun yang sudah ada). Seed tidak mengubah password admin yang sudah ada.
+5. Pendaftaran publik selalu `USER`; username cadangan `admin*`, `root`, `superuser`, `moderator`, `support`, `nova`, dan `koi`/`koistream` beserta varian admin ditolak. Jangan bagikan kredensial setup di publik.
 
 ## Panduan admin
 

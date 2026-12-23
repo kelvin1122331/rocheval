@@ -8,7 +8,7 @@ export default {
       colors: {
         canvas: siteConfig.theme.background,
         surface: siteConfig.theme.surface,
-        elevated: "#191d27",
+        elevated: "#1b222c",
         accent: siteConfig.theme.accent,
         muted: siteConfig.theme.muted,
       },

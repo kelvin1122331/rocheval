@@ -44,7 +44,7 @@ export function handleError(error: unknown) {
       { status: 503 },
     );
   }
-  console.error("[NOVA STREAM]", error instanceof Error ? error.message : "Unknown error");
+  console.error("[KoiStream]", error instanceof Error ? error.message : "Unknown error");
   return NextResponse.json(
     { error: "Terjadi kesalahan. Silakan coba lagi.", code: "INTERNAL_ERROR" },
     { status: 500 },

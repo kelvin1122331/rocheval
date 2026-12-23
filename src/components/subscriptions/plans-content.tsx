@@ -120,7 +120,7 @@ export function PlansContent() {
       <div className="page-heading centered">
         <span className="eyebrow">
           <Icon name="crown" size={17} />
-          {siteConfig.shortName} PREMIUM
+          {siteConfig.name} Premium
         </span>
         <h1>
           Lebih banyak cerita.

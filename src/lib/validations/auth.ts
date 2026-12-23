@@ -7,7 +7,10 @@ export const usernameSchema = z
   .max(24, "Username maksimal 24 karakter.")
   .regex(/^[a-zA-Z0-9_]+$/, "Username hanya boleh berisi huruf, angka, dan garis bawah.")
   .refine(
-    (value) => !/^(admin.*|root|superuser|moderator|support|nova(?:_?admin)?)$/i.test(value),
+    (value) =>
+      !/^(admin.*|root|superuser|moderator|support|nova(?:_?admin)?|koi(?:stream)?(?:_?admin)?)$/i.test(
+        value,
+      ),
     "Username ini dicadangkan untuk sistem.",
   );
 export const passwordSchema = z

@@ -228,7 +228,7 @@ test.describe("integrasi akun PostgreSQL", () => {
       });
       expect(status).toBe(200);
       await frame.getByRole("button", { name: "Logout", exact: true }).click();
-      await frame.getByRole("heading", { name: "Masuk ke NOVA STREAM.", exact: true }).waitFor();
+      await frame.getByRole("heading", { name: "Masuk ke KoiStream.", exact: true }).waitFor();
       const afterLogout = await child?.evaluate(async () => {
         const response = await fetch("/api/auth/me");
         return response.json();
@@ -339,7 +339,7 @@ test.describe("integrasi akun PostgreSQL", () => {
       expect(status).toBe(200);
       await frame.getByRole("button", { name: "Logout", exact: true }).click();
       await expect(
-        frame.getByRole("heading", { name: "Masuk ke NOVA STREAM.", exact: true }),
+        frame.getByRole("heading", { name: "Masuk ke KoiStream.", exact: true }),
       ).toBeVisible();
       expect(
         await child?.evaluate(() => sessionStorage.getItem("nova_preview_session")),

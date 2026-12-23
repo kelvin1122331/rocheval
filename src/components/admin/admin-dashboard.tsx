@@ -13,6 +13,7 @@ import { CommentsPanel } from "./comments-panel";
 import { AuditPanel, actionNames } from "./audit-panel";
 import { SettingsPanel } from "./settings-panel";
 import { date, Empty } from "./admin-shared";
+import { siteConfig } from "@/config/site";
 
 type Tab =
   | "dashboard"
@@ -182,7 +183,7 @@ export function AdminDashboard({ initialForce }: { initialForce: boolean }) {
         <main id="main-content" className="admin-content">
           <div className="admin-page-heading">
             <div>
-              <span className="eyebrow">NOVA STREAM · ADMIN</span>
+              <span className="eyebrow">{siteConfig.name} · ADMIN</span>
               <h1>
                 {force
                   ? "Keamanan akun"

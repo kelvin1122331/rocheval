@@ -102,7 +102,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       <div className="auth-art">
         <div className="auth-art-shade" />
         <span className="auth-art-kicker">
-          <Icon name="sparkles" size={17} /> {siteConfig.name}
+          <Icon name="clapperboard" size={17} /> {siteConfig.name}
         </span>
         <div>
           <h2>

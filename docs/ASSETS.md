@@ -2,7 +2,7 @@
 
 ## Artwork orisinal
 
-Aset di `public/images/` adalah ilustrasi orisinal untuk NOVA STREAM. Tidak ada poster film, logo studio, potret artis, atau sampul album pihak ketiga yang disalin. Judul, genre, rating, dan deskripsi katalog adalah contoh fiktif, bukan klaim konten komersial.
+Aset di `public/images/` adalah ilustrasi orisinal untuk KoiStream. Tidak ada poster film, logo studio, potret artis, atau sampul album pihak ketiga yang disalin. Judul, genre, rating, dan deskripsi katalog adalah contoh fiktif, bukan klaim konten komersial.
 
 | File               | Kegunaan                            |
 | ------------------ | ----------------------------------- |

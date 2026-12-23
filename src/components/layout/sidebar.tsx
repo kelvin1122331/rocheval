@@ -63,11 +63,11 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
             <div className="upgrade-icon">
               <Icon name="crown" size={21} />
             </div>
-            <strong>Lebih dari sekadar menonton.</strong>
+            <strong>Lebih banyak yang bisa kamu nikmati.</strong>
             <p>
-              Semua cerita, tanpa batas.
+              Akses lebih luas ke cerita pilihan.
               <br />
-              Nikmati pengalaman Premium.
+              Temukan paket Premium.
             </p>
             <Link href="/langganan" onClick={onClose} className="upgrade-button">
               Jelajahi Premium <Icon name="arrowRight" size={15} />

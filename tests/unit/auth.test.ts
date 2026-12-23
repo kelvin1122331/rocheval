@@ -17,6 +17,11 @@ describe("validasi akun", () => {
   it("menolak username tidak valid", () => {
     expect(registerSchema.safeParse({ ...valid, username: "nama saya" }).success).toBe(false);
   });
+  it("melindungi username merek KoiStream", () => {
+    for (const username of ["koi", "koistream", "koistream_admin", "koi_admin"]) {
+      expect(registerSchema.safeParse({ ...valid, username }).success).toBe(false);
+    }
+  });
   it("menolak password pendek", () => {
     expect(registerSchema.safeParse({ ...valid, password: "123" }).success).toBe(false);
   });

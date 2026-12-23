@@ -5,7 +5,7 @@ import { Icon, type IconName } from "@/components/ui/icon";
 import { type Category } from "@/data/catalog";
 
 const categories: { label: string; value: Category | "ALL"; icon: IconName }[] = [
-  { label: "Untuk kamu", value: "ALL", icon: "sparkles" },
+  { label: "Untuk kamu", value: "ALL", icon: "compass" },
   { label: "Drama China", value: "DRAMA", icon: "clapperboard" },
   { label: "Film", value: "MOVIE", icon: "film" },
   { label: "Musik", value: "MUSIC", icon: "music" },
@@ -31,7 +31,7 @@ export function CategoryTabs({ onChange }: { onChange: (category: Category | "AL
         ))}
       </div>
       <div className="quality-note">
-        <span>4K</span> Kualitas lebih, cerita lebih.
+        <span>01—03</span> Drama · Film · Musik
       </div>
     </div>
   );

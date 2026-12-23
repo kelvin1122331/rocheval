@@ -16,14 +16,14 @@ function run(args) {
 }
 const font = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
 const text = existsSync(font)
-  ? `,drawtext=fontfile=${font}:text='NOVA STREAM  /  ORIGINAL DEMO':fontcolor=white:fontsize=21:x=(w-text_w)/2:y=h-62`
+  ? `,drawtext=fontfile=${font}:text='KoiStream  /  ORIGINAL DEMO':fontcolor=white:fontsize=21:x=(w-text_w)/2:y=h-62`
   : "";
 for (const [name, color, label] of [
   ["drama", "0x181923", "DRAMA"],
   ["film", "0x141f24", "FILM"],
 ]) {
   const title = existsSync(font)
-    ? `,drawtext=fontfile=${font}:text='${label}  /  01':fontcolor=0xf58a48:fontsize=32:x=(w-text_w)/2:y=76`
+    ? `,drawtext=fontfile=${font}:text='${label}  /  01':fontcolor=0xf47768:fontsize=32:x=(w-text_w)/2:y=76`
     : "";
   run([
     "-f",
@@ -35,7 +35,7 @@ for (const [name, color, label] of [
     "-i",
     "sine=frequency=220:sample_rate=44100:duration=12",
     "-vf",
-    `drawbox=x=65:y=145:w=510:h=3:color=0xf58a48:t=fill,drawbox=x=65:y=145:w='510*t/12':h=3:color=0xffffff:t=fill,fade=t=in:st=0:d=1,fade=t=out:st=11:d=1${title}${text}`,
+    `drawbox=x=65:y=145:w=510:h=3:color=0xf47768:t=fill,drawbox=x=65:y=145:w='510*t/12':h=3:color=0xffffff:t=fill,fade=t=in:st=0:d=1,fade=t=out:st=11:d=1${title}${text}`,
     "-af",
     "volume=0.05,afade=t=in:st=0:d=1,afade=t=out:st=11:d=1",
     "-c:v",
