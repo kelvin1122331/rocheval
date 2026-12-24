@@ -2,7 +2,9 @@ import type { Prisma } from "@prisma/client";
 import { getPrisma } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { env } from "@/config/env";
-import { safeKey } from "@/lib/media/storage";
+import { safeKey, mediaPath } from "@/lib/media/storage";
+import { probeFileDuration } from "@/lib/media/duration";
+import { localFileSize } from "@/lib/admin/upload";
 
 export function slugify(title: string) {
   return (
@@ -94,19 +96,33 @@ export async function uniqueSlug(title: string, id?: string) {
   }
   throw new AppError("Slug tidak tersedia.", 409);
 }
-export function assetData(
+export async function assetDuration(
+  source: { provider: string; objectKey: string } | null,
+  fallback?: number | null,
+) {
+  if (fallback) return fallback;
+  if (!source || source.provider !== "local") return null;
+  try {
+    return await probeFileDuration(mediaPath(source.objectKey));
+  } catch {
+    return null;
+  }
+}
+export async function assetData(
   mediaId: string,
   source: { provider: string; objectKey: string },
   mimeType: string,
   episodeId: string | null = null,
   duration?: number | null,
-): Prisma.MediaAssetCreateManyInput {
+): Promise<Prisma.MediaAssetCreateManyInput> {
+  const size = source.provider === "local" ? await localFileSize(source.objectKey) : null;
   return {
     mediaId,
     episodeId,
     provider: source.provider,
     objectKey: source.objectKey,
     mimeType,
+    size,
     duration: duration ?? null,
     isDemo: source.objectKey.startsWith("demo/"),
   };

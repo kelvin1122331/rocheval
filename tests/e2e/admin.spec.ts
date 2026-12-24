@@ -1,7 +1,7 @@
 import { test, expect, type APIRequestContext } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { loadEnvFile } from "node:process";
 import bcrypt from "bcryptjs";
 
@@ -248,6 +248,32 @@ test.describe("admin stage 3", () => {
         posterUrl: uploaded,
         rightsConfirmed: true,
       };
+      const video = await admin.post(
+        "/api/admin/upload?kind=video&name=clip.mp4&type=video%2Fmp4",
+        {
+          data: readFileSync("media/demo/drama.mp4"),
+          headers: { "content-type": "application/octet-stream" },
+        },
+      );
+      expect(video.status()).toBe(201);
+      const clip = (await video.json()) as { url: string; duration: number | null };
+      expect(clip.duration).toBe(12);
+      const probed = await admin.post("/api/admin/media", {
+        data: {
+          ...base,
+          title: `QA3 Movie probe ${id()}`,
+          type: "MOVIE",
+          duration: null,
+          source: clip.url,
+          mimeType: "video/mp4",
+        },
+      });
+      expect(probed.status()).toBe(201);
+      const probedMedia = (await probed.json()).media as { id: string };
+      created.push(probedMedia.id);
+      const probedDetail = await (await admin.get(`/api/admin/media/${probedMedia.id}`)).json();
+      expect(probedDetail.media.duration).toBe(12);
+      expect(probedDetail.media.assets[0]).toMatchObject({ duration: 12, mimeType: "video/mp4" });
       const drama = await admin.post("/api/admin/media", { data: { ...base, type: "DRAMA" } });
       expect(drama.status()).toBe(201);
       const d = (await drama.json()).media;
@@ -349,7 +375,7 @@ test.describe("admin stage 3", () => {
             },
           },
         }),
-      ).toBe(10);
+      ).toBe(12);
     } finally {
       if (db) await db.media.deleteMany({ where: { id: { in: created } } });
       await cleanup([actor.id]);

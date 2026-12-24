@@ -217,8 +217,14 @@ export function MediaPanel({
       notify(editing ? "Konten diperbarui." : "Konten ditambahkan.");
       window.dispatchEvent(new Event("nova:catalog-updated"));
       await load();
-      if (type === "DRAMA") await edit(result.media);
-      else setOpen(false);
+      if (type === "DRAMA") {
+        await edit(result.media);
+        requestAnimationFrame(() =>
+          document
+            .querySelector(".admin-episodes")
+            ?.scrollIntoView({ behavior: "smooth", block: "center" }),
+        );
+      } else setOpen(false);
     } catch (error) {
       notify(error instanceof Error ? error.message : "Konten tidak dapat disimpan.", true);
     } finally {
@@ -242,6 +248,11 @@ export function MediaPanel({
     const last = episodes[episodes.length - 1];
     setEpisodeForm(blankEpisode(last?.season ?? 1, (last?.number ?? 0) + 1));
     setEpisodeOpen(true);
+    requestAnimationFrame(() =>
+      document
+        .querySelector(".admin-episodes form")
+        ?.scrollIntoView({ behavior: "smooth", block: "center" }),
+    );
   }
   function editEpisode(item: Episode) {
     setEpisode(item);
@@ -513,9 +524,17 @@ export function MediaPanel({
               <Upload
                 kind="images"
                 label={type === "MUSIC" ? "Unggah cover" : "Unggah poster"}
+                value={form.posterUrl}
                 onChange={(result) => patch("posterUrl", result.url)}
                 onError={(message) => message && notify(message, true)}
               />
+              {type === "DRAMA" && (
+                <p className="admin-hint">
+                  <Icon name="info" size={15} />
+                  Video drama diunggah per episode setelah drama disimpan, lewat bagian &ldquo;Musim
+                  dan episode&rdquo; di bawah.
+                </p>
+              )}
               {type !== "DRAMA" && (
                 <>
                   <label>
@@ -529,9 +548,11 @@ export function MediaPanel({
                   <Upload
                     kind={type === "MUSIC" ? "audio" : "video"}
                     label={type === "MUSIC" ? "Unggah audio" : "Unggah video"}
+                    value={form.source}
                     onChange={(result) => {
                       patch("source", result.url);
                       patch("mimeType", result.mimeType);
+                      if (result.duration) patch("duration", result.duration);
                     }}
                     onError={(message) => message && notify(message, true)}
                   />
@@ -654,6 +675,7 @@ export function MediaPanel({
                     <Upload
                       kind="images"
                       label="Unggah thumbnail episode"
+                      value={episodeForm.thumbnailUrl}
                       onChange={(result) => patchEpisode("thumbnailUrl", result.url)}
                       onError={(message) => message && notify(message, true)}
                     />
@@ -668,9 +690,11 @@ export function MediaPanel({
                     <Upload
                       kind="video"
                       label="Unggah video episode"
+                      value={episodeForm.source}
                       onChange={(result) => {
                         patchEpisode("source", result.url);
                         patchEpisode("mimeType", result.mimeType);
+                        if (result.duration) patchEpisode("duration", result.duration);
                       }}
                       onError={(message) => message && notify(message, true)}
                     />

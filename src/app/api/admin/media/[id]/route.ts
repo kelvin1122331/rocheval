@@ -4,7 +4,14 @@ import { apiRequireAdmin } from "@/lib/auth/guards";
 import { assertSameOrigin } from "@/lib/auth/security";
 import { audit, requestIp } from "@/lib/admin/audit";
 import { mediaInput } from "@/lib/admin/validation";
-import { assetData, assetSource, imageUrl, sourceMime, uniqueSlug } from "@/lib/admin/media";
+import {
+  assetData,
+  assetDuration,
+  assetSource,
+  imageUrl,
+  sourceMime,
+  uniqueSlug,
+} from "@/lib/admin/media";
 import { AppError, handleError } from "@/lib/errors";
 
 type Context = { params: Promise<{ id: string }> };
@@ -43,6 +50,12 @@ export async function PATCH(request: NextRequest, { params }: Context) {
     const source = assetSource(data.source, existing.type === "MUSIC" ? "audio" : "video");
     if (existing.type !== "DRAMA" && !source && data.status === "PUBLISHED")
       throw new AppError("Tambahkan sumber media sebelum publikasi.");
+    const duration =
+      existing.type === "DRAMA"
+        ? (data.duration ?? null)
+        : await assetDuration(source, data.duration);
+    if (existing.type !== "DRAMA" && data.status === "PUBLISHED" && !duration)
+      throw new AppError("Isi durasi video atau audio sebelum publikasi.", 400);
     const slug = data.title === existing.title ? existing.slug : await uniqueSlug(data.title, id);
     const media = await db.$transaction(async (tx) => {
       const media = await tx.media.update({
@@ -58,19 +71,19 @@ export async function PATCH(request: NextRequest, { params }: Context) {
           rightsConfirmed: data.rightsConfirmed,
           posterUrl: imageUrl(data.posterUrl),
           premium: data.premium,
-          duration: data.duration ?? null,
+          duration,
           artist: existing.type === "MUSIC" ? (data.artist ?? null) : null,
           album: existing.type === "MUSIC" ? (data.album ?? null) : null,
         },
       });
       if (existing.type !== "DRAMA" && source) {
         const old = await tx.mediaAsset.findFirst({ where: { mediaId: id, episodeId: null } });
-        const next = assetData(
+        const next = await assetData(
           id,
           source,
           sourceMime(data.source, data.mimeType, existing.type === "MUSIC" ? "audio" : "video"),
           null,
-          data.duration,
+          duration,
         );
         if (old) await tx.mediaAsset.update({ where: { id: old.id }, data: next });
         else await tx.mediaAsset.create({ data: next });

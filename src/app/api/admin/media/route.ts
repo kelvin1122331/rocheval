@@ -4,7 +4,14 @@ import { apiRequireAdmin } from "@/lib/auth/guards";
 import { assertSameOrigin } from "@/lib/auth/security";
 import { audit, requestIp } from "@/lib/admin/audit";
 import { mediaInput } from "@/lib/admin/validation";
-import { assetData, assetSource, imageUrl, sourceMime, uniqueSlug } from "@/lib/admin/media";
+import {
+  assetData,
+  assetDuration,
+  assetSource,
+  imageUrl,
+  sourceMime,
+  uniqueSlug,
+} from "@/lib/admin/media";
 import { AppError, handleError } from "@/lib/errors";
 
 export async function GET(request: NextRequest) {
@@ -59,6 +66,10 @@ export async function POST(request: NextRequest) {
     const source = assetSource(data.source, type === "MUSIC" ? "audio" : "video");
     if (type !== "DRAMA" && !source && data.status === "PUBLISHED")
       throw new AppError("Tambahkan sumber media sebelum publikasi.");
+    const duration =
+      type === "DRAMA" ? (data.duration ?? null) : await assetDuration(source, data.duration);
+    if (type !== "DRAMA" && data.status === "PUBLISHED" && !duration)
+      throw new AppError("Isi durasi video atau audio sebelum publikasi.", 400);
     const slug = await uniqueSlug(data.title);
     const db = getPrisma();
     const result = await db.$transaction(async (tx) => {
@@ -75,7 +86,7 @@ export async function POST(request: NextRequest) {
           rightsConfirmed: data.rightsConfirmed,
           posterUrl: imageUrl(data.posterUrl),
           premium: data.premium,
-          duration: data.duration ?? null,
+          duration,
           artist: type === "MUSIC" ? (data.artist ?? null) : null,
           album: type === "MUSIC" ? (data.album ?? null) : null,
           releaseDate: new Date(),
@@ -83,12 +94,12 @@ export async function POST(request: NextRequest) {
       });
       if (type !== "DRAMA" && source)
         await tx.mediaAsset.create({
-          data: assetData(
+          data: await assetData(
             media.id,
             source,
             sourceMime(data.source, data.mimeType, type === "MUSIC" ? "audio" : "video"),
             null,
-            data.duration,
+            duration,
           ),
         });
       await audit(

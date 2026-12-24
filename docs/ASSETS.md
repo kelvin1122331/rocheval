@@ -30,9 +30,11 @@ File sudah disertakan agar aplikasi langsung dapat diuji. Untuk regenerasi: `npm
 ## Upload admin
 
 - Folder: `MEDIA_ROOT/uploads/{images|video|audio}/YYYY-MM/UUID.ext`. Default root `media`, diabaikan Git; gunakan volume persisten di deployment.
-- Gambar: JPG, PNG, WebP; default 5 MB (`UPLOAD_MAX_IMAGE_MB`).
-- Video: MP4, WebM, Ogg; default 100 MB (`UPLOAD_MAX_VIDEO_MB`).
-- Audio: MP3, Ogg, WAV, M4A, AAC, FLAC; default 30 MB (`UPLOAD_MAX_AUDIO_MB`).
+- Gambar: JPG, PNG, WebP; default 10 MB (`UPLOAD_MAX_IMAGE_MB`).
+- Video: MP4, WebM, Ogg; default 1 GB (`UPLOAD_MAX_VIDEO_MB`).
+- Audio: MP3, Ogg, WAV, M4A, AAC, FLAC; default 100 MB (`UPLOAD_MAX_AUDIO_MB`).
+- Upload admin memakai body biner yang dialirkan langsung ke disk (backpressure), sehingga video besar tidak dimuat seluruhnya ke memori; progres ditampilkan di UI dan bisa dibatalkan.
+- Durasi MP4/M4A/MP3 dibaca otomatis dari file (tanpa ffmpeg) untuk mengisi durasi konten dan menegakkan batas pratinjau. Durasi juga dapat diisi manual.
 - MIME, signature, kategori, ukuran, nama file, UUID, dan path traversal divalidasi. Gambar publik lewat `/api/uploads/images/...`; video/audio privat lewat `/api/media/:id/stream` (atau preview admin).
 - Remote: URL HTTPS dan origin dalam `MEDIA_ALLOWED_ORIGINS`; tidak ada redirect tanpa guard.
 - Checkbox hak wajib. Gunakan hanya konten milik sendiri atau berlisensi; simpan bukti lisensi di sistem internal. Tidak ada scraping, DRM, transcoding, atau CDN produksi.

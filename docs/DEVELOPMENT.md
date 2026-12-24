@@ -18,7 +18,7 @@
 
 ## Media
 
-- File lokal berada di `MEDIA_ROOT` (default `media`), bukan `public/`. Upload: `uploads/{images|video|audio}/YYYY-MM/UUID.ext`; MIME/signature, kategori, dan ukuran divalidasi.
+- File lokal berada di `MEDIA_ROOT` (default `media`), bukan `public/`. Upload: `uploads/{images|video|audio}/YYYY-MM/UUID.ext`; MIME/signature, kategori, dan ukuran divalidasi. Body upload dialirkan ke disk, progres tampil di admin, dan durasi MP4/M4A/MP3 dibaca otomatis dari file.
 - Admin: `/admin?tab=drama`, `film`, atau `music`. Isi metadata, hak, poster/cover, sumber atau upload. Drama: simpan lalu kelola episode/musim/urutan/thumbnail. Hanya `PUBLISHED` terlihat publik.
 - Endpoint `/api/media/:id/play?episode=...` memeriksa akses dan mengembalikan URL internal, durasi demo, dan posisi resume. `/api/media/:id/stream?episode=...` memeriksa akses lagi dan mendukung `Range`/`HEAD`.
 - Remote: set `MEDIA_ALLOWED_ORIGINS=https://cdn.example.com` dan sumber HTTPS dari origin itu. Hanya HTTPS dan origin allowlist; respons diproxy, bukan redirect tanpa guard.

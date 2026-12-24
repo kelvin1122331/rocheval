@@ -65,9 +65,9 @@ npm run media:demo           # regenerasi media orisinal; membutuhkan ffmpeg
 
 - **Pengguna:** `/admin?tab=users`; cari username/email/nama, buka Detail, lihat registrasi/langganan/status, blokir atau buka blokir. Akun tidak dihapus permanen; blokir mencabut sesi aktif dan token reset. Akun sendiri tidak dapat diblokir.
 - **Langganan:** `/admin?tab=subscriptions`; masukkan username, pilih 3 hari, 1 minggu, 1 bulan, 1 tahun, permanen, atau custom (tanggal mulai/selesai). Paket baru menumpuk setelah akhir aktif/terjadwal terjauh. Tombol Perpanjang menambah hari; Cabut membatalkan semua akses aktif/terjadwal pengguna. Riwayat dan admin pelaksana tercatat.
-- **Drama China:** `/admin?tab=drama` → Tambah drama; isi judul, poster, deskripsi, genre (pisahkan koma), tahun, pemeran, publikasi, dan konfirmasi hak. Simpan, lalu Tambah episode: musim, nomor, judul, thumbnail, deskripsi, durasi detik, sumber video atau upload. Episode dapat diedit/dihapus; urutan mengikuti musim dan nomor.
-- **Film:** `/admin?tab=film` → Tambah film; isi judul, poster, deskripsi, genre, tahun, pemeran opsional, durasi detik, publikasi, dan sumber video/unggah.
-- **Musik:** `/admin?tab=music` → Tambah musik; isi cover, judul, artis, album, genre, durasi detik, sumber audio/unggah, dan publikasi.
+- **Drama China:** `/admin?tab=drama` → Tambah drama; isi judul, poster, deskripsi, genre (pisahkan koma), tahun, pemeran, publikasi, dan konfirmasi hak. Simpan, lalu Tambah episode: musim, nomor, judul, thumbnail, deskripsi, sumber video atau upload; durasi video terisi otomatis dari file. Episode dapat diedit/dihapus; urutan mengikuti musim dan nomor.
+- **Film:** `/admin?tab=film` → Tambah film; isi judul, poster, deskripsi, genre, tahun, pemeran opsional, publikasi, dan sumber video/unggah; durasi video terisi otomatis dari file.
+- **Musik:** `/admin?tab=music` → Tambah musik; isi cover, judul, artis, album, genre, sumber audio/unggah, dan publikasi; durasi audio terisi otomatis dari file.
 - **Komentar:** `/admin?tab=comments`; cari isi/penulis/judul, sembunyikan, tampilkan kembali, atau hapus (soft delete).
 - **Audit:** `/admin?tab=audit`; cari admin/aksi/ID. Login/logout admin, password, grant/custom/extend/revoke, blokir/unblokir, konten/episode, upload, moderasi, harga, dan pengaturan tercatat dengan waktu dan username.
 - **Pengaturan:** `/admin?tab=settings`; ubah nama tampilan admin, password, tagline, email dukungan, dan pengumuman publik. Kartu Manajemen konten menyediakan pintasan Kelola dan Tambah untuk Drama China, film, dan musik; pintasan yang sama tersedia di `/profil` khusus akun admin. Kredensial server tidak ditampilkan.
@@ -75,7 +75,7 @@ npm run media:demo           # regenerasi media orisinal; membutuhkan ffmpeg
 
 ### Upload dan hak
 
-Gunakan hanya konten milik sendiri atau berlisensi. Checkbox hak wajib. File disimpan di `MEDIA_ROOT/uploads/{images|video|audio}/YYYY-MM/UUID.ext`, di luar `public/` dan diabaikan Git. Gambar: JPG/PNG/WebP maksimal 5 MB; video: MP4/WebM/Ogg maksimal 100 MB; audio: MP3/Ogg/WAV/M4A/AAC/FLAC maksimal 30 MB. MIME, signature, kategori, dan ukuran divalidasi. Gambar publik diakses lewat `/api/uploads/images/...`; video/audio hanya melalui endpoint media yang memeriksa aturan akses. URL remote harus HTTPS dan origin terdaftar di `MEDIA_ALLOWED_ORIGINS`. Batas dapat diubah via environment. Lihat `docs/ASSETS.md`.
+Gunakan hanya konten milik sendiri atau berlisensi. Checkbox hak wajib. File disimpan di `MEDIA_ROOT/uploads/{images|video|audio}/YYYY-MM/UUID.ext`, di luar `public/` dan diabaikan Git. Gambar: JPG/PNG/WebP maksimal 10 MB; video: MP4/WebM/Ogg maksimal 1 GB; audio: MP3/Ogg/WAV/M4A/AAC/FLAC maksimal 100 MB. Upload dialirkan ke disk dengan progres dan bisa dibatalkan; durasi MP4/M4A/MP3 terbaca otomatis dari file. MIME, signature, kategori, dan ukuran divalidasi. Gambar publik diakses lewat `/api/uploads/images/...`; video/audio hanya melalui endpoint media yang memeriksa aturan akses. URL remote harus HTTPS dan origin terdaftar di `MEDIA_ALLOWED_ORIGINS`. Batas dapat diubah via environment. Lihat `docs/ASSETS.md`.
 
 ## Paket awal
 
@@ -103,7 +103,7 @@ Salin `.env.example` ke `.env` (diabaikan Git). Jangan commit kredensial.
 | `MEDIA_STORAGE`                                                     | `local` default; remote HTTPS terizinkan juga dapat dipakai sebagai sumber admin. |
 | `MEDIA_ROOT`                                                        | Root file privat, default `media`; jangan gunakan `public/`.                      |
 | `MEDIA_ALLOWED_ORIGINS`                                             | Origin HTTPS remote, dipisahkan koma.                                             |
-| `UPLOAD_MAX_IMAGE_MB`, `UPLOAD_MAX_VIDEO_MB`, `UPLOAD_MAX_AUDIO_MB` | Batas upload; default 5/100/30 MB.                                                |
+| `UPLOAD_MAX_IMAGE_MB`, `UPLOAD_MAX_VIDEO_MB`, `UPLOAD_MAX_AUDIO_MB` | Batas upload; default 10/1024/100 MB.                                             |
 | `PAYMENT_MODE/PROVIDER/CHECKOUT_URL/API_KEY/WEBHOOK_SECRET`         | Demo default; gateway memerlukan kredensial dan webhook terverifikasi.            |
 | `ADMIN_USERNAME/EMAIL/PASSWORD`                                     | Setup admin; produksi wajib password rahasia minimal 12 karakter.                 |
 | `SEED_DEMO_RESET`                                                   | `true` hanya untuk memulihkan item demo yang dihapus.                             |

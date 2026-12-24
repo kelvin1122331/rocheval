@@ -433,9 +433,57 @@
 }
 .admin-upload input {
   position: absolute;
-  inset: 0;
+  width: 1px;
+  height: 1px;
   opacity: 0;
-  cursor: pointer;
+  pointer-events: none;
+}
+.admin-upload-text {
+  display: block;
+  flex: 1;
+  min-width: 0;
+}
+.admin-upload-text small {
+  overflow-wrap: anywhere;
+}
+.admin-upload-progress {
+  display: block;
+  height: 4px;
+  margin-top: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.admin-upload-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 0.15s ease;
+}
+.admin-upload-thumb {
+  border-radius: 6px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+.admin-upload.is-done {
+  border-style: solid;
+}
+.admin-upload .button {
+  flex-shrink: 0;
+}
+.admin-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: -4px 0 2px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.admin-hint svg {
+  flex-shrink: 0;
+  margin-top: 1px;
 }
 .admin-media-title {
   display: flex;
@@ -690,6 +738,13 @@
 @media (max-width: 600px) {
   .admin-content {
     padding: 21px 13px 50px;
+  }
+  .admin-upload {
+    flex-wrap: wrap;
+  }
+  .admin-upload .button {
+    width: 100%;
+    justify-content: center;
   }
   .admin-topbar {
     padding: 0 13px;

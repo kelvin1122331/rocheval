@@ -31,6 +31,19 @@ export function clearPreviewToken() {
   }
 }
 
+export function sessionHeaders(url: string) {
+  const headers = new Headers();
+  if (typeof window === "undefined") return headers;
+  const target = new URL(url, window.location.href);
+  if (target.origin !== window.location.origin || !target.pathname.startsWith("/api/"))
+    return headers;
+  const token = getPreviewToken();
+  if (!token) return headers;
+  headers.set("Authorization", `Bearer ${token}`);
+  headers.set("X-Nova-Preview-Session", token);
+  return headers;
+}
+
 export async function sessionFetch(url: string, options?: RequestInit) {
   const headers = new Headers(options?.headers);
   let sameOriginApi = false;
@@ -38,11 +51,9 @@ export async function sessionFetch(url: string, options?: RequestInit) {
     const target = new URL(url, window.location.href);
     sameOriginApi = target.origin === window.location.origin && target.pathname.startsWith("/api/");
     if (sameOriginApi) {
-      const token = getPreviewToken();
-      if (token) {
-        if (!headers.has("Authorization")) headers.set("Authorization", `Bearer ${token}`);
-        if (!headers.has("X-Nova-Preview-Session")) headers.set("X-Nova-Preview-Session", token);
-      }
+      sessionHeaders(url).forEach((value, key) => {
+        if (!headers.has(key)) headers.set(key, value);
+      });
     }
   }
   const response = await fetch(url, { ...options, headers });

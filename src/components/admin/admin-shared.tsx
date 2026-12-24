@@ -1,7 +1,15 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import Image from "next/image";
 import { Icon } from "@/components/ui/icon";
-import { api } from "@/lib/api-client";
+import { sessionHeaders } from "@/lib/auth/client-session";
+import {
+  formatBytes,
+  uploadAccept,
+  uploadExtensions,
+  uploadHints,
+  uploadLimits,
+} from "@/config/uploads";
 
 export const date = (value?: string | null) =>
   value
@@ -95,65 +103,175 @@ export function Empty({ text }: { text: string }) {
     </div>
   );
 }
+export type UploadResult = {
+  url: string;
+  mimeType: string;
+  originalName: string;
+  size?: number;
+  duration?: number | null;
+};
 export function Upload({
   kind,
   onChange,
   onError,
   label,
+  value,
 }: {
   kind: "images" | "video" | "audio";
-  onChange: (value: { url: string; mimeType: string; originalName: string }) => void;
+  onChange: (value: UploadResult) => void;
   onError: (message: string) => void;
   label: string;
+  value?: string;
 }) {
   const [loading, setLoading] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [sent, setSent] = useState(0);
+  const [total, setTotal] = useState(0);
   const [name, setName] = useState("");
-  async function upload(file?: File) {
-    if (!file) return;
-    setLoading(true);
-    onError("");
-    const data = new FormData();
-    data.append("kind", kind);
-    data.append("file", file);
-    try {
-      const result = await api<{ url: string; mimeType: string; originalName: string }>(
-        "/api/admin/upload",
-        { method: "POST", body: data },
-      );
-      setName(result.originalName);
-      onChange(result);
-    } catch (error) {
-      onError(error instanceof Error ? error.message : "Upload gagal.");
-    } finally {
-      setLoading(false);
-    }
+  const [size, setSize] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const requestRef = useRef<XMLHttpRequest | null>(null);
+
+  function cancel(event: React.MouseEvent) {
+    event.stopPropagation();
+    requestRef.current?.abort();
+    requestRef.current = null;
+    setLoading(false);
+    setProgress(0);
+    setSent(0);
   }
+
+  function validate(file: File) {
+    const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+    const allowedTypes = uploadAccept[kind].split(",");
+    if (!allowedTypes.includes(file.type) && !uploadExtensions[kind].includes(extension)) {
+      const list = uploadExtensions[kind].map((item) => `.${item}`).join(", ");
+      return `Format ${extension ? `.${extension}` : "file"} tidak didukung. Gunakan ${list}.`;
+    }
+    const limit = uploadLimits[kind] * 1024 * 1024;
+    if (file.size > limit)
+      return `Ukuran file ${formatBytes(file.size)} melebihi batas ${
+        uploadLimits[kind] >= 1024 ? "1 GB" : `${uploadLimits[kind]} MB`
+      }.`;
+    return "";
+  }
+
+  function upload(file?: File) {
+    if (!file) return;
+    const problem = validate(file);
+    if (problem) {
+      onError(problem);
+      return;
+    }
+    setLoading(true);
+    setProgress(0);
+    setSent(0);
+    setTotal(file.size);
+    onError("");
+    const request = new XMLHttpRequest();
+    requestRef.current = request;
+    request.open(
+      "POST",
+      `/api/admin/upload?kind=${kind}&name=${encodeURIComponent(file.name)}&type=${encodeURIComponent(file.type)}`,
+    );
+    sessionHeaders("/api/admin/upload").forEach((header, key) =>
+      request.setRequestHeader(key, header),
+    );
+    request.setRequestHeader("Content-Type", "application/octet-stream");
+    request.upload.onprogress = (event) => {
+      if (!event.lengthComputable) return;
+      setSent(event.loaded);
+      setTotal(event.total);
+      setProgress(Math.round((event.loaded / event.total) * 100));
+    };
+    request.onload = () => {
+      setLoading(false);
+      requestRef.current = null;
+      try {
+        const data = JSON.parse(request.responseText || "{}") as UploadResult & { error?: string };
+        if (request.status >= 400 || !data.url) throw new Error(data.error ?? "Upload gagal.");
+        setName(data.originalName ?? file.name);
+        setSize(data.size ?? file.size);
+        setProgress(100);
+        onChange(data);
+      } catch (error) {
+        setProgress(0);
+        onError(error instanceof Error ? error.message : "Upload gagal.");
+      }
+    };
+    request.onerror = () => {
+      setLoading(false);
+      requestRef.current = null;
+      setProgress(0);
+      setSent(0);
+      onError("Upload gagal. Periksa koneksi lalu coba lagi.");
+    };
+    request.onabort = () => {
+      setLoading(false);
+      setProgress(0);
+      setSent(0);
+    };
+    request.send(file);
+  }
+
   return (
-    <label className="admin-upload">
-      <Icon name={loading ? "loader" : "upload"} size={21} />
-      <span>
-        <strong>{loading ? "Mengunggah…" : label}</strong>
-        <small>
-          {name ||
-            (kind === "images"
-              ? "JPG, PNG, WebP · maksimal 5 MB"
-              : kind === "video"
-                ? "MP4, WebM, Ogg · maksimal 100 MB"
-                : "MP3, Ogg, WAV, M4A, AAC, FLAC · maksimal 30 MB")}
-        </small>
-      </span>
+    <div
+      className={`admin-upload ${loading ? "is-loading" : ""} ${name ? "is-done" : ""}`}
+      onClick={() => inputRef.current?.click()}
+    >
       <input
+        ref={inputRef}
         type="file"
-        accept={
-          kind === "images"
-            ? "image/jpeg,image/png,image/webp"
-            : kind === "video"
-              ? "video/mp4,video/webm,video/ogg"
-              : "audio/mpeg,audio/ogg,audio/wav,audio/mp4,audio/aac,audio/flac"
-        }
+        accept={uploadAccept[kind]}
         disabled={loading}
-        onChange={(event) => void upload(event.target.files?.[0])}
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = "";
+          upload(file);
+        }}
       />
-    </label>
+      {kind === "images" && value ? (
+        <Image
+          src={value}
+          alt=""
+          width={40}
+          height={40}
+          unoptimized
+          className="admin-upload-thumb"
+        />
+      ) : (
+        <Icon
+          name={loading ? "loader" : name ? "checkCircle" : "upload"}
+          size={21}
+          className={loading ? "spin" : undefined}
+        />
+      )}
+      <span className="admin-upload-text">
+        <strong>
+          {loading ? `Mengunggah… ${progress}%` : name ? "File siap digunakan" : label}
+        </strong>
+        <small>
+          {loading
+            ? `${formatBytes(sent)} dari ${formatBytes(total)}`
+            : name
+              ? `${name} · ${formatBytes(size)}`
+              : uploadHints[kind]}
+        </small>
+        {loading && (
+          <span className="admin-upload-progress" aria-hidden="true">
+            <span style={{ width: `${progress}%` }} />
+          </span>
+        )}
+      </span>
+      {loading ? (
+        <button type="button" className="button button-secondary" onClick={cancel}>
+          Batal
+        </button>
+      ) : (
+        <button type="button" className="button button-secondary">
+          {name ? "Ganti file" : "Pilih file"}
+        </button>
+      )}
+    </div>
   );
 }

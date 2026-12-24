@@ -4,7 +4,7 @@ import { apiRequireAdmin } from "@/lib/auth/guards";
 import { assertSameOrigin } from "@/lib/auth/security";
 import { audit, requestIp } from "@/lib/admin/audit";
 import { episodeInput } from "@/lib/admin/validation";
-import { assetData, assetSource, imageUrl, sourceMime } from "@/lib/admin/media";
+import { assetData, assetDuration, assetSource, imageUrl, sourceMime } from "@/lib/admin/media";
 import { AppError, handleError } from "@/lib/errors";
 
 type Context = { params: Promise<{ id: string }> };
@@ -34,6 +34,7 @@ export async function POST(request: NextRequest, { params }: Context) {
     if (!data.rightsConfirmed)
       throw new AppError("Konfirmasi kepemilikan atau lisensi episode terlebih dahulu.");
     const source = assetSource(data.source, "video");
+    const duration = await assetDuration(source, data.duration);
     const episode = await db.$transaction(async (tx) => {
       const episode = await tx.episode.create({
         data: {
@@ -48,12 +49,12 @@ export async function POST(request: NextRequest, { params }: Context) {
       });
       if (source)
         await tx.mediaAsset.create({
-          data: assetData(
+          data: await assetData(
             id,
             source,
             sourceMime(data.source, data.mimeType, "video"),
             episode.id,
-            data.duration,
+            duration,
           ),
         });
       await tx.media.update({
