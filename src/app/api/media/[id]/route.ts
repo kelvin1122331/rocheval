@@ -4,6 +4,7 @@ import { getPrisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth/session";
 import { hasActiveSubscription } from "@/lib/subscriptions";
 import { handleError } from "@/lib/errors";
+import { ACCESS_RULES } from "@/config/access";
 
 export const dynamic = "force-dynamic";
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -32,7 +33,21 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
         select: { id: true, episodeId: true, duration: true, isDemo: true, mimeType: true },
       }),
     ]);
-    const access = !media.premium || Boolean(user && (await hasActiveSubscription(user.id)));
+    const subscribed = Boolean(user && (await hasActiveSubscription(user.id)));
+    const freeEpisodes = media.type === "DRAMA" ? ACCESS_RULES.freeDramaEpisodes : null;
+    const lockedEpisodeIds =
+      media.type === "DRAMA" && !subscribed
+        ? episodes.slice(ACCESS_RULES.freeDramaEpisodes).map((episode) => episode.id)
+        : [];
+    const access = {
+      full:
+        subscribed ||
+        media.type === "MUSIC" ||
+        (media.type === "DRAMA" && episodes.length <= ACCESS_RULES.freeDramaEpisodes),
+      previewSeconds: media.type === "MOVIE" && !subscribed ? ACCESS_RULES.freeMovieSeconds : null,
+      freeEpisodes,
+      lockedEpisodeIds,
+    };
     return NextResponse.json({
       item: toMediaItem(media),
       episodes: episodes.map(episodeItem),

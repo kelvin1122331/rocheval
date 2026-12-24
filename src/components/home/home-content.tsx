@@ -10,6 +10,7 @@ import { MediaCard } from "@/components/media/media-card";
 import { Icon } from "@/components/ui/icon";
 import Link from "next/link";
 import { siteConfig } from "@/config/site";
+import { accessNote } from "@/config/access";
 import { useApp } from "@/components/providers/app-provider";
 
 export function HomeContent() {
@@ -86,7 +87,7 @@ export function HomeContent() {
                 episode={
                   item.type === "MUSIC" ? "Musik" : item.type === "MOVIE" ? "Film" : "Drama China"
                 }
-                remaining={item.premium ? "Premium" : "Tersedia gratis"}
+                remaining={accessNote(item.type)}
                 progress={0}
                 href={`/judul/${item.slug}`}
               />

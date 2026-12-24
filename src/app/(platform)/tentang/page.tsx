@@ -14,13 +14,14 @@ export default function AboutPage() {
       <h2>Katalog dan media demo</h2>
       <p>
         Judul, deskripsi, artwork, video, dan musik adalah contoh orisinal/fiktif. Tidak ada konten
-        pihak ketiga yang diambil atau di-scrape. Klip video 12 detik dan musik 18 detik tersedia
-        untuk menguji pemutar.
+        pihak ketiga yang diambil atau di-scrape. Klip video demo dan musik 18 detik tersedia untuk
+        menguji pemutar.
       </p>
       <h2>Fitur pengguna</h2>
       <p>
         Katalog database, episode, pemutar, like, komentar, favorit, riwayat, dan langganan
-        tersedia. Pembayaran default adalah DEMO: tidak ada uang ditagihkan dan akses premium tidak
+        tersedia. Drama gratis sampai 3 episode pertama, film menyediakan pratinjau 1 menit, dan
+        musik gratis. Pembayaran default adalah DEMO: tidak ada uang ditagihkan dan langganan tidak
         diaktifkan.
       </p>
     </div>

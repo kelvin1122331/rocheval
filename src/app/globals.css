@@ -1057,18 +1057,6 @@ svg {
   color: #191315;
   border-color: var(--accent);
 }
-.premium-mark {
-  position: absolute;
-  right: 9px;
-  top: 9px;
-  background: #151b2480;
-  color: #ffc47f;
-  border-radius: 4px;
-  display: grid;
-  place-items: center;
-  width: 21px;
-  height: 21px;
-}
 .media-play {
   position: absolute;
   left: 50%;
@@ -1930,6 +1918,44 @@ svg {
   color: #9ca9bf;
   margin-top: 3px;
   line-height: 1.6;
+}
+.paywall {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 10px;
+  max-width: 470px;
+  margin: 0 auto;
+  padding: 18px 10px 8px;
+}
+.paywall-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 1px solid #f4776859;
+  background: #f4776814;
+  color: var(--accent);
+  margin-bottom: 2px;
+}
+.paywall .eyebrow {
+  color: var(--accent);
+}
+.paywall h3 {
+  font-size: 24px;
+  letter-spacing: -0.4px;
+}
+.paywall p {
+  color: #aeb9ca;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.paywall .button {
+  margin-top: 7px;
+}
+.paywall .text-button {
+  margin-top: 1px;
 }
 .simple-modal {
   padding: 34px;

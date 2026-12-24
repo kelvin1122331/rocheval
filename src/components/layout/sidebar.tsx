@@ -65,7 +65,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
             </div>
             <strong>Lebih banyak yang bisa kamu nikmati.</strong>
             <p>
-              Akses lebih luas ke cerita pilihan.
+              Buka semua episode dan film tanpa batas.
               <br />
               Temukan paket Premium.
             </p>

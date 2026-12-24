@@ -7,11 +7,12 @@ Platform streaming **Drama China, Film, dan Musik** berbahasa Indonesia. Antarmu
 - Publik: beranda, jelajahi, Drama China, Film, Musik, detail/modal, favorit, riwayat, langganan, masuk, daftar, profil, bantuan, dan tentang.
 - Katalog PostgreSQL: pencarian judul/artis/album/genre, filter, sorting, episode per musim, metadata film/musik, dan kategori publik yang mengikuti perubahan admin.
 - Interaksi: like unik, komentar dengan username/waktu, moderasi, favorit dan riwayat terisolasi per akun, posisi video/musik tersimpan, pemutar global musik, dan video dengan Range/HEAD.
+- Akses konten: tanpa langganan, 3 episode pertama setiap drama dapat ditonton gratis; film menyediakan pratinjau 1 menit lalu berhenti dan menampilkan ajakan berlangganan; musik gratis. Langganan aktif membuka semua episode dan film tanpa batas. Aturan ditegakkan di server (play/stream) dan UI.
 - Langganan: lima paket harga awal, status/tanggal, stacking, permanen, transaksi, pembayaran demo, pemberian/perpanjangan/pencabutan admin, dan tanggal custom.
 - Admin `/admin`: Dashboard, Manajemen Pengguna, Manajemen Langganan, Manajemen Drama China, Manajemen Film, Manajemen Musik, Manajemen Komentar, Riwayat Aktivitas, Pengaturan, dan Logout. Sidebar responsif, tabel, pencarian, filter, paginasi, form, dan upload.
 - Keamanan: role database `ADMIN`, guard server halaman dan seluruh API admin, username cadangan, hash bcrypt, cookie sesi HttpOnly, blokir/unblokir, pencabutan sesi, password wajib diganti saat login pertama, audit transaksi, validasi, dan batas upload.
 
-**Batas eksternal:** pembayaran default DEMO (tidak menagih atau mengaktifkan premium), SMTP/gateway nyata belum diuji tanpa kredensial; tidak ada DRM, transcoding, CDN produksi, atau konten komersial pihak ketiga. Upload lokal siap dipakai; gunakan storage persisten di deployment. Tidak ada scraping.
+**Batas eksternal:** pembayaran default DEMO (tidak menagih atau mengaktifkan langganan), SMTP/gateway nyata belum diuji tanpa kredensial; tidak ada DRM, transcoding, CDN produksi, atau konten komersial pihak ketiga. Upload lokal siap dipakai; gunakan storage persisten di deployment. Tidak ada scraping.
 
 ## Teknologi
 
@@ -64,9 +65,9 @@ npm run media:demo           # regenerasi media orisinal; membutuhkan ffmpeg
 
 - **Pengguna:** `/admin?tab=users`; cari username/email/nama, buka Detail, lihat registrasi/langganan/status, blokir atau buka blokir. Akun tidak dihapus permanen; blokir mencabut sesi aktif dan token reset. Akun sendiri tidak dapat diblokir.
 - **Langganan:** `/admin?tab=subscriptions`; masukkan username, pilih 3 hari, 1 minggu, 1 bulan, 1 tahun, permanen, atau custom (tanggal mulai/selesai). Paket baru menumpuk setelah akhir aktif/terjadwal terjauh. Tombol Perpanjang menambah hari; Cabut membatalkan semua akses aktif/terjadwal pengguna. Riwayat dan admin pelaksana tercatat.
-- **Drama China:** `/admin?tab=drama` → Tambah drama; isi judul, poster, deskripsi, genre (pisahkan koma), tahun, pemeran, akses, publikasi, dan konfirmasi hak. Simpan, lalu Tambah episode: musim, nomor, judul, thumbnail, deskripsi, durasi detik, sumber video atau upload. Episode dapat diedit/dihapus; urutan mengikuti musim dan nomor.
-- **Film:** `/admin?tab=film` → Tambah film; isi judul, poster, deskripsi, genre, tahun, pemeran opsional, durasi detik, gratis/premium, publikasi, dan sumber video/unggah.
-- **Musik:** `/admin?tab=music` → Tambah musik; isi cover, judul, artis, album, genre, durasi detik, sumber audio/unggah, akses, dan publikasi.
+- **Drama China:** `/admin?tab=drama` → Tambah drama; isi judul, poster, deskripsi, genre (pisahkan koma), tahun, pemeran, publikasi, dan konfirmasi hak. Simpan, lalu Tambah episode: musim, nomor, judul, thumbnail, deskripsi, durasi detik, sumber video atau upload. Episode dapat diedit/dihapus; urutan mengikuti musim dan nomor.
+- **Film:** `/admin?tab=film` → Tambah film; isi judul, poster, deskripsi, genre, tahun, pemeran opsional, durasi detik, publikasi, dan sumber video/unggah.
+- **Musik:** `/admin?tab=music` → Tambah musik; isi cover, judul, artis, album, genre, durasi detik, sumber audio/unggah, dan publikasi.
 - **Komentar:** `/admin?tab=comments`; cari isi/penulis/judul, sembunyikan, tampilkan kembali, atau hapus (soft delete).
 - **Audit:** `/admin?tab=audit`; cari admin/aksi/ID. Login/logout admin, password, grant/custom/extend/revoke, blokir/unblokir, konten/episode, upload, moderasi, harga, dan pengaturan tercatat dengan waktu dan username.
 - **Pengaturan:** `/admin?tab=settings`; ubah nama tampilan admin, password, tagline, email dukungan, dan pengumuman publik. Kartu Manajemen konten menyediakan pintasan Kelola dan Tambah untuk Drama China, film, dan musik; pintasan yang sama tersedia di `/profil` khusus akun admin. Kredensial server tidak ditampilkan.
@@ -74,7 +75,7 @@ npm run media:demo           # regenerasi media orisinal; membutuhkan ffmpeg
 
 ### Upload dan hak
 
-Gunakan hanya konten milik sendiri atau berlisensi. Checkbox hak wajib. File disimpan di `MEDIA_ROOT/uploads/{images|video|audio}/YYYY-MM/UUID.ext`, di luar `public/` dan diabaikan Git. Gambar: JPG/PNG/WebP maksimal 5 MB; video: MP4/WebM/Ogg maksimal 100 MB; audio: MP3/Ogg/WAV/M4A/AAC/FLAC maksimal 30 MB. MIME, signature, kategori, dan ukuran divalidasi. Gambar publik diakses lewat `/api/uploads/images/...`; video/audio hanya melalui endpoint media yang memeriksa premium (atau preview admin). URL remote harus HTTPS dan origin terdaftar di `MEDIA_ALLOWED_ORIGINS`. Batas dapat diubah via environment. Lihat `docs/ASSETS.md`.
+Gunakan hanya konten milik sendiri atau berlisensi. Checkbox hak wajib. File disimpan di `MEDIA_ROOT/uploads/{images|video|audio}/YYYY-MM/UUID.ext`, di luar `public/` dan diabaikan Git. Gambar: JPG/PNG/WebP maksimal 5 MB; video: MP4/WebM/Ogg maksimal 100 MB; audio: MP3/Ogg/WAV/M4A/AAC/FLAC maksimal 30 MB. MIME, signature, kategori, dan ukuran divalidasi. Gambar publik diakses lewat `/api/uploads/images/...`; video/audio hanya melalui endpoint media yang memeriksa aturan akses. URL remote harus HTTPS dan origin terdaftar di `MEDIA_ALLOWED_ORIGINS`. Batas dapat diubah via environment. Lihat `docs/ASSETS.md`.
 
 ## Paket awal
 
@@ -86,7 +87,7 @@ Gunakan hanya konten milik sendiri atau berlisensi. Checkbox hak wajib. File dis
 | 1 Tahun  | Rp1.800.000 | 365 hari          |
 | Permanen | Rp5.000.000 | Tanpa kedaluwarsa |
 
-Harga awal terpusat di `src/config/plans.ts`. Seed hanya memasukkan paket yang belum ada agar perubahan harga admin tidak tertimpa. Katalog demo hanya di-seed pertama kali; `SEED_DEMO_RESET=true npm run db:seed` memulihkan item demo yang hilang tanpa menimpa konten yang sudah ada. Admin seed tidak menimpa akun/password yang sudah ada.
+Harga awal terpusat di `src/config/plans.ts`. Seed memperbarui fitur paket dari konfigurasi tanpa menimpa harga yang sudah diubah admin. Katalog demo hanya di-seed pertama kali; `SEED_DEMO_RESET=true npm run db:seed` memulihkan item demo yang hilang tanpa menimpa konten yang sudah ada. Admin seed tidak menimpa akun/password yang sudah ada.
 
 ## Environment
 

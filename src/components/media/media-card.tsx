@@ -5,6 +5,7 @@ import Link from "next/link";
 import { type MediaItem, categoryLabels } from "@/data/catalog";
 import { Icon } from "@/components/ui/icon";
 import { useApp } from "@/components/providers/app-provider";
+import { accessNote, accessShortLabel } from "@/config/access";
 
 export function MediaCard({
   item,
@@ -50,15 +51,16 @@ export function MediaCard({
               {item.badge}
             </span>
           )}
-          {item.premium ? (
-            <span className="premium-mark" title="Premium" aria-label="Premium">
-              <Icon name="crown" size={13} /> PREMIUM
-            </span>
-          ) : (
-            <span className="free-mark" title="Gratis" aria-label="Gratis">
-              GRATIS
-            </span>
-          )}
+          <span
+            className={`access-mark access-${item.type.toLowerCase()}`}
+            title={accessNote(item.type)}
+          >
+            <Icon
+              name={item.type === "MUSIC" ? "check" : item.type === "MOVIE" ? "clock" : "lock"}
+              size={11}
+            />
+            {accessShortLabel(item.type)}
+          </span>
           {variant === "landscape" && <span className="landscape-title">{item.title}</span>}
         </Link>
         <button

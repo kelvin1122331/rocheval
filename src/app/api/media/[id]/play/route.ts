@@ -9,8 +9,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   try {
     const { id } = await params;
     const episode = request.nextUrl.searchParams.get("episode");
-    const { media, asset } = await getAsset(id, episode);
-    await checkMediaAccess(media);
+    const { media, asset, episode: selected } = await getAsset(id, episode);
+    const access = await checkMediaAccess(media, selected);
     await getPrisma().media.update({
       where: { id: media.id },
       data: { popularity: { increment: 1 }, trending: { increment: 1 } },
@@ -31,6 +31,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         duration: asset.duration,
         demo: asset.isDemo,
         position: history && !history.completed ? history.position : 0,
+        access: {
+          full: access.full,
+          previewSeconds: access.previewSeconds,
+          freeEpisodes: access.freeEpisodes,
+        },
       },
       { headers: { "Cache-Control": "private, no-store" } },
     );

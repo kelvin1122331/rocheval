@@ -37,7 +37,7 @@ test.describe("fitur pengguna PostgreSQL", () => {
     "Set TEST_DATABASE=true dan DATABASE_URL untuk tes integrasi.",
   );
 
-  test("katalog database, pencarian, episode, akses gratis dan premium", async ({ request }) => {
+  test("katalog database, pencarian, episode, dan aturan akses baru", async ({ request }) => {
     const list = await request.get("/api/catalog");
     expect(list.status()).toBe(200);
     expect((await list.json()).items.length).toBeGreaterThanOrEqual(12);
@@ -54,17 +54,32 @@ test.describe("fitur pengguna PostgreSQL", () => {
     const data = await detail.json();
     expect(data.episodes[0]).toMatchObject({ season: 1, number: 1 });
     expect(data.episodes.at(-1)).toMatchObject({ season: 3, number: 4 });
-    const play = await request.get("/api/media/desert/play");
-    expect(play.status()).toBe(200);
-    expect((await play.json()).url).toContain("/api/media/desert/stream");
+    expect(data.access).toMatchObject({ full: false, freeEpisodes: 3 });
+    expect(data.access.lockedEpisodeIds).toHaveLength(data.episodes.length - 3);
+    expect(data.access.lockedEpisodeIds).not.toContain("palace-s1-e1");
+    const movie = await request.get("/api/media/desert/play");
+    expect(movie.status()).toBe(200);
+    const movieData = await movie.json();
+    expect(movieData.url).toContain("/api/media/desert/stream");
+    expect(movieData.access).toMatchObject({ full: false, previewSeconds: 60 });
     const range = await request.get("/api/media/desert/stream", {
       headers: { Range: "bytes=0-99" },
     });
     expect(range.status()).toBe(206);
     expect(range.headers()["content-range"]).toMatch(/^bytes 0-99\//);
     expect((await range.body()).length).toBe(100);
-    expect((await request.get("/api/media/time/play?episode=time-s1-e1")).status()).toBe(401);
-    expect((await request.get("/api/media/time/stream?episode=time-s1-e1")).status()).toBe(401);
+    const free = await request.get("/api/media/time/play?episode=time-s1-e1");
+    expect(free.status()).toBe(200);
+    expect((await free.json()).access).toMatchObject({
+      full: false,
+      previewSeconds: null,
+      freeEpisodes: 3,
+    });
+    expect((await request.get("/api/media/time/play?episode=time-s1-e4")).status()).toBe(401);
+    expect((await request.get("/api/media/time/stream?episode=time-s1-e4")).status()).toBe(401);
+    const music = await request.get("/api/media/dusk/play");
+    expect(music.status()).toBe(200);
+    expect((await music.json()).access).toMatchObject({ full: true, previewSeconds: null });
     expect((await request.get("/media/demo/drama.mp4")).status()).toBe(404);
     expect((await request.get("/api/favorites")).status()).toBe(401);
     expect((await request.get("/api/history")).status()).toBe(401);
@@ -203,8 +218,8 @@ test.describe("fitur pengguna PostgreSQL", () => {
           })
         ).status(),
       ).toBe(503);
-      expect((await request.get("/api/media/time/play?episode=time-s1-e1")).status()).toBe(403);
-      expect((await request.get("/api/media/time/stream?episode=time-s1-e1")).status()).toBe(403);
+      expect((await request.get("/api/media/time/play?episode=time-s1-e4")).status()).toBe(403);
+      expect((await request.get("/api/media/time/stream?episode=time-s1-e4")).status()).toBe(403);
       expect(
         (
           await request.post("/api/admin/subscriptions", {
@@ -221,8 +236,13 @@ test.describe("fitur pengguna PostgreSQL", () => {
       expect(new Date(one.endsAt).getTime() - new Date(one.startsAt).getTime()).toBe(
         3 * 86_400_000,
       );
-      expect((await request.get("/api/media/time/play?episode=time-s1-e1")).status()).toBe(200);
-      expect((await request.get("/api/media/time/stream?episode=time-s1-e1")).status()).toBe(200);
+      expect((await request.get("/api/media/time/play?episode=time-s1-e4")).status()).toBe(200);
+      expect((await request.get("/api/media/time/stream?episode=time-s1-e4")).status()).toBe(200);
+      const grantedMovie = await request.get("/api/media/desert/play");
+      expect((await grantedMovie.json()).access).toMatchObject({
+        full: true,
+        previewSeconds: null,
+      });
       const second = await admin.post("/api/admin/subscriptions", {
         data: { username: user.username, planSlug: "1-minggu" },
       });
@@ -248,7 +268,12 @@ test.describe("fitur pengguna PostgreSQL", () => {
       expect((await db?.subscription.findUnique({ where: { id: one.id } }))?.status).toBe(
         "EXPIRED",
       );
-      expect((await request.get("/api/media/time/play?episode=time-s1-e1")).status()).toBe(403);
+      expect((await request.get("/api/media/time/play?episode=time-s1-e4")).status()).toBe(403);
+      const expiredMovie = await request.get("/api/media/desert/play");
+      expect((await expiredMovie.json()).access).toMatchObject({
+        full: false,
+        previewSeconds: 60,
+      });
       const lifetime = await admin.post("/api/admin/subscriptions", {
         data: { username: user.username, planSlug: "permanen" },
       });
@@ -256,7 +281,7 @@ test.describe("fitur pengguna PostgreSQL", () => {
       const permanent = (await lifetime.json()).subscription;
       expect(permanent.endsAt).toBeNull();
       expect((await (await request.get("/api/subscriptions")).json()).lifetime).toBe(true);
-      expect((await request.get("/api/media/time/play?episode=time-s1-e1")).status()).toBe(200);
+      expect((await request.get("/api/media/time/play?episode=time-s1-e4")).status()).toBe(200);
       expect(
         (await request.post("/api/payments", { data: { planSlug: "1-bulan" } })).status(),
       ).toBe(409);
@@ -286,7 +311,7 @@ test.describe("fitur pengguna PostgreSQL", () => {
       await expect(page.getByText("Komentar dari UI.")).toBeVisible();
       await page.getByRole("button", { name: /Suka/ }).click();
       await expect(page.getByRole("button", { name: /Disukai/ })).toBeVisible();
-      await page.getByRole("button", { name: "Tonton sekarang" }).click();
+      await page.getByRole("button", { name: "Tonton pratinjau" }).click();
       const video = page.locator("video");
       await expect(video).toBeVisible();
       await video.evaluate((element) => (element as HTMLVideoElement).play());
@@ -337,5 +362,29 @@ test.describe("fitur pengguna PostgreSQL", () => {
     } finally {
       await db?.user.delete({ where: { id: user.id } });
     }
+  });
+
+  test("pratinjau film berhenti setelah batas waktu dan menawarkan langganan", async ({ page }) => {
+    await page.route("**/api/media/desert/play", async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      body.access.previewSeconds = 1;
+      await route.fulfill({ response, json: body });
+    });
+    await page.goto("/judul/jejak-di-pasir");
+    await page.getByRole("button", { name: "Tonton pratinjau" }).click();
+    const video = page.locator("video");
+    await video.evaluate((element) => (element as HTMLVideoElement).play());
+    await expect(page.getByRole("dialog", { name: "Pratinjau selesai" })).toBeVisible();
+    await expect(
+      page.getByText("Berlangganan untuk menonton film ini sampai selesai", { exact: false }),
+    ).toBeVisible();
+  });
+
+  test("episode drama setelah tiga episode pertama terkunci", async ({ page }) => {
+    await page.goto("/judul/di-balik-gerbang-waktu");
+    await page.getByRole("button", { name: /Episode 4/ }).click();
+    await expect(page.getByRole("dialog", { name: "Buka semua episode" })).toBeVisible();
+    await expect(page.getByText(/Episode 4 dan seterusnya terkunci/)).toBeVisible();
   });
 });

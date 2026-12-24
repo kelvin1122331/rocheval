@@ -10,8 +10,8 @@ export const plans = [
     lifetime: false,
     sortOrder: 1,
     features: [
-      "Semua konten premium",
-      "Kualitas video sesuai sumber",
+      "Semua episode drama",
+      "Film tanpa batas waktu",
       "Tanpa iklan",
       "Favorit dan riwayat akun",
     ],
@@ -27,8 +27,8 @@ export const plans = [
     lifetime: false,
     sortOrder: 2,
     features: [
-      "Semua konten premium",
-      "Drama, film, dan musik",
+      "Semua episode drama",
+      "Film tanpa batas waktu",
       "Tanpa iklan",
       "Favorit dan riwayat akun",
     ],
@@ -45,8 +45,8 @@ export const plans = [
     sortOrder: 3,
     popular: true,
     features: [
-      "Semua konten premium",
-      "Drama, film, dan musik",
+      "Semua episode drama",
+      "Film tanpa batas waktu",
       "Tanpa iklan",
       "Akses di semua perangkat",
     ],
@@ -61,7 +61,12 @@ export const plans = [
     durationDays: 365,
     lifetime: false,
     sortOrder: 4,
-    features: ["Semua konten premium", "Akses 365 hari", "Tanpa iklan", "Akses di semua perangkat"],
+    features: [
+      "Semua episode drama",
+      "Film tanpa batas waktu",
+      "Akses 365 hari",
+      "Akses di semua perangkat",
+    ],
   },
   {
     slug: "permanen",
@@ -75,7 +80,7 @@ export const plans = [
     sortOrder: 5,
     features: [
       "Akses seumur hidup",
-      "Semua konten premium",
+      "Semua episode dan film",
       "Tanpa perpanjangan",
       "Akses di semua perangkat",
     ],

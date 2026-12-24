@@ -32,7 +32,7 @@ export async function POST(request: NextRequest) {
         {
           transaction,
           demo: true,
-          message: "Mode DEMO: tidak ada uang ditagihkan dan akses premium tidak diaktifkan.",
+          message: "Mode DEMO: tidak ada uang ditagihkan dan langganan tidak diaktifkan.",
         },
         { status: 201 },
       );

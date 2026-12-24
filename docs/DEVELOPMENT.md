@@ -39,7 +39,7 @@
 - PostgreSQL terkelola atau Docker; jangan gunakan kredensial contoh produksi. `APP_URL` HTTPS, `COOKIE_SECURE=true`, `SESSION_SECRET` acak minimal 32 karakter, `ADMIN_PASSWORD` rahasia.
 - Prisma CLI menggunakan engine JS eksperimental; migrasi harus diuji terhadap PostgreSQL.
 - Rate limit memori harus diganti Redis/edge limiter pada multi-instance. SMTP diperlukan untuk pengiriman reset; tidak ada token di UI/log.
-- Jangan menyimpan file premium di `public/`; gunakan volume persisten atau storage object. Upload lokal tidak dipersisten antar deployment tanpa volume.
+- Jangan menyimpan file video/audio di `public/`; gunakan volume persisten atau storage object. Upload lokal tidak dipersisten antar deployment tanpa volume.
 
 ## Kualitas
 

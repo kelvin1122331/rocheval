@@ -22,7 +22,7 @@ Aset di `public/images/` adalah ilustrasi orisinal untuk KoiStream. Tidak ada po
 `media/demo/` berisi media orisinal yang dibuat secara prosedural oleh `scripts/generate-demo-media.mjs`:
 
 - `drama.mp4`: animasi orisinal 12 detik, dipakai bersama episode demo.
-- `film.mp4`: animasi orisinal 12 detik, dipakai bersama film demo.
+- `film.mp4`: animasi orisinal 75 detik, dipakai bersama film demo; pratinjau 1 menit berhenti sebelum klip selesai.
 - `dusk.mp3`, `jazz.mp3`, `focus.mp3`, `golden.mp3`: nada instrumental sintetis orisinal 18 detik, bukan rekaman komersial.
 
 File sudah disertakan agar aplikasi langsung dapat diuji. Untuk regenerasi: `npm run media:demo` (ffmpeg di PATH atau `FFMPEG_PATH`). File tidak berada di `public/`; pemutaran melalui API yang memeriksa akses. Durasi film/episode pada katalog adalah metadata fiktif; UI memberi label jelas bahwa klip adalah demo.

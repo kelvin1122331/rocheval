@@ -27,7 +27,16 @@ async function main() {
     };
     await db.plan.upsert({
       where: { slug: plan.slug },
-      update: {},
+      update: {
+        name: plan.name,
+        currency: plan.currency,
+        interval: plan.interval,
+        features: plan.features,
+        durationDays: plan.durationDays,
+        lifetime: plan.lifetime,
+        sortOrder: plan.sortOrder,
+        active: true,
+      },
       create: { slug: plan.slug, ...data },
     });
   }
@@ -119,7 +128,7 @@ async function main() {
                 provider: "local",
                 objectKey: "demo/film.mp4",
                 mimeType: "video/mp4",
-                duration: 12,
+                duration: 75,
                 isDemo: true,
               }
             : {
@@ -131,7 +140,7 @@ async function main() {
               };
         await db.mediaAsset.upsert({
           where: { id: `${item.id}-asset` },
-          update: {},
+          update: { duration: asset.duration },
           create: { id: `${item.id}-asset`, mediaId: item.id, ...asset },
         });
       }

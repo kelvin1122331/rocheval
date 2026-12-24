@@ -6,6 +6,7 @@ import { api, json } from "@/lib/api-client";
 import { Modal } from "@/components/ui/modal";
 import { Icon } from "@/components/ui/icon";
 import { Badge, Empty, Search, Upload } from "./admin-shared";
+import { accessRuleLabel, accessShortLabel } from "@/config/access";
 
 type Asset = { objectKey: string; mimeType: string; duration: number | null; isDemo: boolean };
 type Episode = {
@@ -355,7 +356,7 @@ export function MediaPanel({
                   <small>{item.genres.join(", ")}</small>
                 </td>
                 <td>
-                  <Badge value={item.premium ? "Premium" : "Gratis"} />
+                  <Badge value={accessShortLabel(item.type as "DRAMA" | "MOVIE" | "MUSIC")} />
                 </td>
                 <td>
                   <Badge value={item.status} />
@@ -455,13 +456,7 @@ export function MediaPanel({
               <div className="admin-grid">
                 <label>
                   Akses
-                  <select
-                    value={form.premium ? "premium" : "free"}
-                    onChange={(event) => patch("premium", event.target.value === "premium")}
-                  >
-                    <option value="free">Gratis</option>
-                    <option value="premium">Premium</option>
-                  </select>
+                  <textarea value={accessRuleLabel(type)} readOnly rows={2} />
                 </label>
                 {type !== "DRAMA" && (
                   <label>

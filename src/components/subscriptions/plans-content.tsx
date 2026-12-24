@@ -134,8 +134,8 @@ export function PlansContent() {
         <p>
           {mode === "demo" ? (
             <>
-              <strong>MODE DEMO:</strong> tidak ada uang ditagihkan dan akses premium tidak
-              diaktifkan. Transaksi demo hanya dicatat.
+              <strong>MODE DEMO:</strong> tidak ada uang ditagihkan dan langganan tidak diaktifkan.
+              Transaksi demo hanya dicatat.
             </>
           ) : (
             <>
@@ -197,7 +197,7 @@ export function PlansContent() {
               {plan.description ??
                 (plan.lifetime
                   ? "Sekali akses, tanpa tanggal kedaluwarsa."
-                  : `Akses premium selama ${plan.durationDays} hari.`)}
+                  : `Akses penuh selama ${plan.durationDays} hari.`)}
             </p>
             <div className="plan-price">
               {formatPrice(plan.price)}
@@ -269,7 +269,7 @@ export function PlansContent() {
             </p>
             <p>
               {mode === "demo"
-                ? "Ini adalah simulasi. Tidak ada uang ditagihkan dan tidak ada akses premium yang diaktifkan."
+                ? "Ini adalah simulasi. Tidak ada uang ditagihkan dan tidak ada langganan yang diaktifkan."
                 : "Kamu akan diarahkan ke gateway. Akses aktif setelah pembayaran terverifikasi."}
             </p>
             {!user ? (

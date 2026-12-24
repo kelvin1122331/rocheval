@@ -9,8 +9,10 @@ export default function HelpPage() {
       <h1>Ada yang bisa kami bantu?</h1>
       <h2>Bagaimana memutar video atau musik?</h2>
       <p>
-        Buka judul lalu pilih Tonton sekarang atau Dengarkan musik. Media yang tersedia adalah klip
-        orisinal demo: video 12 detik dan musik 18 detik. Konten premium memerlukan langganan aktif.
+        Buka judul lalu pilih Tonton sekarang atau Dengarkan musik. Tanpa langganan, drama dapat
+        ditonton sampai 3 episode pertama dan film menyediakan pratinjau 1 menit. Musik gratis.
+        Media yang tersedia adalah klip orisinal demo: video drama 12 detik, film 75 detik, dan
+        musik 18 detik.
       </p>
       <h2>Di mana favorit dan riwayat disimpan?</h2>
       <p>
@@ -29,7 +31,7 @@ export default function HelpPage() {
       </p>
       <h2>Apakah pembayaran demo menagih uang?</h2>
       <p>
-        Tidak. Mode DEMO hanya mencatat transaksi dan tidak mengaktifkan akses premium. Akses hanya
+        Tidak. Mode DEMO hanya mencatat transaksi dan tidak mengaktifkan langganan. Akses hanya
         aktif melalui pembayaran terverifikasi atau pemberian admin.
       </p>
     </div>

@@ -54,22 +54,28 @@ export async function POST(request: NextRequest) {
     const media = await findMedia(data.mediaId);
     if (media.type === "DRAMA" && !data.episodeId)
       throw new AppError("Pilih episode terlebih dahulu.");
+    let episode: { season: number; number: number } | null = null;
     if (data.episodeId) {
-      const episode = await getPrisma().episode.findFirst({
+      episode = await getPrisma().episode.findFirst({
         where: { id: data.episodeId, mediaId: media.id },
+        select: { season: true, number: true },
       });
       if (!episode) throw new AppError("Episode tidak ditemukan.", 404);
     }
+    const { checkMediaAccess } = await import("@/lib/media/access");
+    const access = await checkMediaAccess(media, episode);
+    const position =
+      access.previewSeconds && data.position > access.previewSeconds
+        ? access.previewSeconds
+        : data.position;
+    const limited = Boolean(access.previewSeconds && position >= access.previewSeconds);
+    const completed = Boolean(data.completed) && !limited;
     const key = data.episodeId ?? "main";
-    if (media.premium) {
-      const { checkMediaAccess } = await import("@/lib/media/access");
-      await checkMediaAccess(media);
-    }
     const item = await getPrisma().watchHistory.upsert({
       where: { userId_mediaId_key: { userId: user.id, mediaId: media.id, key } },
       update: {
-        position: data.position,
-        completed: data.completed ?? false,
+        position,
+        completed,
         episodeId: data.episodeId ?? null,
       },
       create: {
@@ -77,8 +83,8 @@ export async function POST(request: NextRequest) {
         mediaId: media.id,
         key,
         episodeId: data.episodeId ?? null,
-        position: data.position,
-        completed: data.completed ?? false,
+        position,
+        completed,
       },
     });
     return NextResponse.json({ history: item });

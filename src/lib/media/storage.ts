@@ -48,10 +48,48 @@ export async function localFile(key: string) {
   }
 }
 
-export async function streamMedia(key: string, mime: string, range: string | null, method: string) {
+export function previewByteLimit(
+  size: number,
+  duration: number | null | undefined,
+  previewSeconds: number | null | undefined,
+) {
+  if (!previewSeconds || !duration || duration <= previewSeconds) return size;
+  return Math.min(size, Math.max(1, Math.ceil((size * previewSeconds) / duration)));
+}
+
+export async function streamMedia(
+  key: string,
+  mime: string,
+  range: string | null,
+  method: string,
+  limit?: { previewSeconds: number | null; duration: number | null },
+) {
   if (key.startsWith("https://")) {
     if (!isAllowedRemote(key)) throw new AppError("Domain media tidak diizinkan.", 403);
-    const headers = new Headers({ ...(range ? { Range: range } : {}) });
+    let cap: number | null = null;
+    if (limit?.previewSeconds && limit.duration && limit.duration > limit.previewSeconds) {
+      const probe = await fetch(key, { method: "HEAD", redirect: "error", cache: "no-store" });
+      const total = Number(probe.headers.get("content-length"));
+      if (Number.isFinite(total) && total > 0)
+        cap = previewByteLimit(total, limit.duration, limit.previewSeconds);
+    }
+    let outgoingRange = range;
+    if (cap) {
+      if (!range) outgoingRange = `bytes=0-${cap - 1}`;
+      else {
+        const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+        if (match && match[1]) {
+          const start = Number(match[1]);
+          if (start >= cap)
+            return new Response(null, {
+              status: 416,
+              headers: { "Content-Range": `bytes */${cap}` },
+            });
+          outgoingRange = `bytes=${start}-${match[2] ? Math.min(Number(match[2]), cap - 1) : cap - 1}`;
+        }
+      }
+    }
+    const headers = new Headers({ ...(outgoingRange ? { Range: outgoingRange } : {}) });
     const result = await fetch(key, {
       method: method === "HEAD" ? "HEAD" : "GET",
       headers,
@@ -72,7 +110,8 @@ export async function streamMedia(key: string, mime: string, range: string | nul
       headers: outgoing,
     });
   }
-  const { file, size } = await localFile(key);
+  const { file, size: fileSize } = await localFile(key);
+  const size = limit ? previewByteLimit(fileSize, limit.duration, limit.previewSeconds) : fileSize;
   const headers = new Headers({
     "Content-Type": mime,
     "Accept-Ranges": "bytes",

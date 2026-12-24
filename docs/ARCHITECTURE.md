@@ -23,7 +23,7 @@
 ## Data dan API
 
 - `User`: role, blockedAt/blockedReason, mustChangePassword, passwordChangedAt. Blokir mengakhiri sesi aktif (expiresAt dipindah ke masa lalu) dan menghapus reset token; akun tidak dihapus permanen. Sesi kedaluwarsa dipertahankan untuk memberi pesan blokir yang sesuai.
-- `Media`: kategori, status, genre, rating, poster, artist/album, pemeran, hak, episode total, release date, popularity/trending/featured, premium. `Episode`: musim dan nomor unik per media; thumbnail, deskripsi, aset terkait.
+- `Media`: kategori, status, genre, rating, poster, artist/album, pemeran, hak, episode total, release date, popularity/trending/featured; akses mengikuti jenis konten, bukan flag per judul. `Episode`: musim dan nomor unik per media; thumbnail, deskripsi, aset terkait.
 - `MediaAsset`: provider, object key, MIME, durasi, flag demo, nama asli. File upload di `MEDIA_ROOT/uploads`, bukan `public`.
 - `Favorite` dan `Like`: composite key `(userId, mediaId)`; satu baris per pengguna/konten. `WatchHistory`: unik `(userId, mediaId, key)`; `key` episode ID atau `main`, posisi detik, dan `completed`.
 - `Comment`: username melalui relasi User, timestamp, status moderasi, moderator dan waktu.
@@ -33,14 +33,14 @@
 - Endpoint publik: `/api/catalog`, `/api/media/:id`, `/api/media/:id/comments`, `/api/media/:id/likes`, `/api/plans`, `/api/settings`.
 - Endpoint sesi: `/api/favorites`, `/api/history`, `/api/subscriptions`, `/api/payments`, mutasi like/komentar.
 - Endpoint admin: `/api/admin/{status,users,subscriptions,plans,media,comments,audit,settings,password,upload}` dan subroute ID/episode. Guard pada setiap handler; halaman `/admin` juga memakai `requireAdmin` server-side.
-- Pemutaran: `/api/media/:id/play` menghasilkan URL internal; `/api/media/:id/stream` memeriksa akses lagi dan mendukung Range/HEAD. Akses premium diperiksa pada kedua endpoint.
+- Pemutaran: `/api/media/:id/play` menghasilkan URL internal; `/api/media/:id/stream` memeriksa akses lagi dan mendukung Range/HEAD. Akses diperiksa pada kedua endpoint: 3 episode pertama drama dan pratinjau film 1 menit gratis untuk pengguna tanpa langganan, musik selalu gratis, langganan aktif membuka akses penuh.
 
 ## Keamanan dan pembayaran
 
 - Origin dan `sec-fetch-site` diperiksa pada mutasi; rate limit autentikasi/upload per instance, gunakan Redis/edge limiter pada multi-instance.
 - Role tidak dapat dipilih publik. Username cadangan ditolak. Admin hanya melalui seed/DB; default setup lokal tidak disimpan sebagai plaintext password di Git/frontend. Produksi wajib `ADMIN_PASSWORD` rahasia.
 - Favorit/riwayat/like selalu memakai ID sesi, bukan ID pengguna dari request. Provider membersihkan state ketika akun berubah.
-- Pemutaran premium tidak mengandalkan UI: sesi dan subscription aktif diperiksa sebelum URL stream/file diberikan. File lokal tidak bisa diakses sebagai `/media/...` publik.
+- Pemutaran tidak mengandalkan UI: aturan akses diperiksa server-side sebelum URL stream/file diberikan; pratinjau film dibatasi di endpoint stream. File lokal tidak bisa diakses sebagai `/media/...` publik.
 - Upload: MIME, signature, folder/kategori, ukuran, UUID, path traversal dan remote origin divalidasi. Hak konten wajib dikonfirmasi; tidak ada scraping.
 - Demo: `status=DEMO`, `demo=true`, tidak membuat subscription. Gateway: hanya webhook HMAC valid, amount/currency/referensi cocok, dan `PAID` yang mengaktifkan; idempoten dan transaksi database atomik. Refund membatalkan subscription terkait.
 - Stacking: tanggal mulai setelah tanggal akhir aktif/terjadwal terjauh; permanen `endsAt=null`. Row lock per user mencegah stacking bersamaan yang tumpang tindih. Cabut admin membatalkan semua akses aktif/terjadwal pengguna dan mencatat setiap baris.
